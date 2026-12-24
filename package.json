@@ -1,20 +1,39 @@
 {
   "name": "florifly",
   "version": "1.0.0",
-  "description": "AI-Inspired 3D Jewelry Designer",
+  "description": "Florifly: design custom jewelry in 3D",
   "private": true,
-  "workspaces": [
-    "client",
-    "server"
-  ],
   "scripts": {
-    "dev": "concurrently \"npm run dev:client\" \"npm run dev:server\"",
-    "dev:client": "cd client && npm run dev",
-    "dev:server": "cd server && npm run dev",
-    "build": "cd client && npm run build",
-    "install:all": "npm install && cd client && npm install && cd ../server && npm install"
+    "dev": "node scripts/copy-wasm.mjs && next dev",
+    "build": "node scripts/copy-wasm.mjs && next build && node scripts/migrate.mjs",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource/elsie": "^5.3.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "manifold-3d": "^4.0.0",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "@fontsource/hanken-grotesk": "^5.3.1",
+    "@fontsource/pacifico": "^5.3.1",
+    "@fontsource/sacramento": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "opentype.js": "^2.0.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }

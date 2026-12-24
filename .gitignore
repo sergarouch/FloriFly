@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.pglite/
+.env*
+next-env.d.ts
+*.tsbuildinfo
+public/manifold.wasm
+.pglite/
+
