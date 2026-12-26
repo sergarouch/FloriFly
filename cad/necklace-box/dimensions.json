@@ -1,0 +1,106 @@
+{
+  "box": {
+    "outer": 124,
+    "corner": 8,
+    "baseHeight": 24,
+    "wall": 3.2,
+    "floor": 3,
+    "lidPlate": 3.2,
+    "skirtHeight": 8,
+    "clearance": 0.35,
+    "insertHeight": 8,
+    "insertClearance": 0.35,
+    "logoEmboss": 1.2,
+    "pendantWell": [
+      42,
+      50,
+      3.6
+    ],
+    "pendantFloor": 2.2,
+    "chainWellDepth": 5.2,
+    "chainWellInset": 7.5,
+    "snapProud": 0.85
+  },
+  "report": {
+    "base": {
+      "volumeMm3": 77358.6,
+      "bounds": {
+        "min": [
+          -62,
+          -62,
+          0
+        ],
+        "max": [
+          62,
+          62,
+          24
+        ],
+        "size": [
+          124,
+          124,
+          24
+        ]
+      },
+      "triangles": 396
+    },
+    "lid": {
+      "volumeMm3": 57741.9,
+      "bounds": {
+        "min": [
+          -62,
+          -62,
+          -8
+        ],
+        "max": [
+          62,
+          62,
+          4.4
+        ],
+        "size": [
+          124,
+          124,
+          12.4
+        ]
+      },
+      "triangles": 8926
+    },
+    "insert": {
+      "volumeMm3": 54666.8,
+      "bounds": {
+        "min": [
+          -58.449999999999996,
+          -58.449999999999996,
+          0
+        ],
+        "max": [
+          58.449999999999996,
+          58.449999999999996,
+          8
+        ],
+        "size": [
+          116.89999999999999,
+          116.89999999999999,
+          8
+        ]
+      },
+      "triangles": 556
+    }
+  },
+  "fit": {
+    "innerMm": 117.6,
+    "insertMm": 116.89999999999999,
+    "skirtMm": 116.89999999999999,
+    "headroomMm": 13,
+    "necklace": {
+      "pendantMm": [
+        28,
+        32,
+        3
+      ],
+      "bailMm": 8,
+      "chainLengthMm": 609.5999999999999,
+      "chainWidthMm": 3.2
+    },
+    "ok": true
+  }
+}
