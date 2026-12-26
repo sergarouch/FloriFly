@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Florifly — Custom jewelry, designed in 3D",
   description:
     "Design rings, necklaces, bracelets, and earrings in 3D. Florifly is a custom jewelry studio in Bergen County, New Jersey.",
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: "/favicon.png" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

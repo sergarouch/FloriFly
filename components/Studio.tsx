@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { BrandLogo } from "./BrandLogo";
 import { JewelryViewer } from "./JewelryViewer";
 import {
   BRACELET_STYLES,
@@ -135,9 +136,7 @@ export function Studio() {
   return (
     <div>
       <header className="site-header">
-        <Link href="/" className="wordmark">
-          Flori<span>fly</span>
-        </Link>
+        <BrandLogo />
         <nav className="nav">
           <Link href="/#templates">Templates</Link>
           <Link href="/contact">Contact</Link>
