@@ -5,6 +5,8 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div>Florifly · Bergen County, New Jersey</div>
       <div>
+        <Link href="/contact">Contact</Link>
+        {" · "}
         <Link href="/privacy">Privacy</Link>
       </div>
     </footer>

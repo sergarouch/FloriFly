@@ -140,6 +140,7 @@ export function Studio() {
         </Link>
         <nav className="nav">
           <Link href="/#templates">Templates</Link>
+          <Link href="/contact">Contact</Link>
           <Link className="btn ghost" href="/">
             Home
           </Link>
