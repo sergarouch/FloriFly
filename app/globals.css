@@ -99,7 +99,7 @@ h1 { font-size: clamp(48px, 7vw, 84px); line-height: 0.92; }
   min-height: 460px;
   border-radius: 32px;
   background:
-    radial-gradient(circle at 50% 40%, #fff 0%, #fbe4ec 62%, #f3c9d8 100%);
+    #ffffff;
   box-shadow: var(--shadow);
   overflow: hidden;
   position: relative;

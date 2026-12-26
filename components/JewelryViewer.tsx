@@ -168,7 +168,7 @@ export function JewelryViewer({
   if (!ready) return <div className="viewer-fallback">Preparing the studio…</div>;
   return (
     <Canvas camera={{ position: [0, 1.5, 26], fov: 32 }} dpr={[1, 1.75]} shadows>
-      <color attach="background" args={["#fbe7ef"]} />
+      <color attach="background" args={["#ffffff"]} />
       <ambientLight intensity={0.55} />
       <directionalLight position={[8, 12, 6]} intensity={1.4} castShadow />
       <Environment preset="studio" />
