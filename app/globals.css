@@ -33,12 +33,18 @@ a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 img { max-width: 100%; }
 
+.studio-page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 .site-header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 4px 20px 12px;
+  gap: 2px;
+  padding: 2px 20px 8px;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -52,7 +58,7 @@ img { max-width: 100%; }
 }
 .wordmark img {
   display: block;
-  height: 118px;
+  height: 92px;
   width: auto;
 }
 .nav {
@@ -61,7 +67,7 @@ img { max-width: 100%; }
   align-items: center;
   justify-content: center;
   color: var(--muted);
-  font-size: 18px;
+  font-size: 16px;
 }
 .nav a { white-space: nowrap; }
 .nav a:hover { color: var(--wine); }
@@ -151,19 +157,23 @@ h1 { font-size: clamp(56px, 8vw, 96px); line-height: 0.92; }
 
 .studio {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 420px);
-  min-height: calc(100vh - 74px);
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 380px);
+  flex: 1;
+  min-height: 0;
 }
-.studio-stage { position: relative; min-height: 520px; }
+.studio-stage { position: relative; min-height: 0; border-radius: 0; box-shadow: none; }
 .studio-panel {
   border-left: 1px solid var(--line);
-  background: rgba(255, 250, 251, 0.9);
-  padding: 18px 18px 40px;
+  background: rgba(255, 250, 251, 0.92);
+  padding: 14px 16px 28px;
   overflow: auto;
-  max-height: calc(100vh - 74px);
+  min-height: 0;
 }
-.panel-block { margin-bottom: 18px; }
+.panel-block { margin-bottom: 12px; }
+.panel-block h1 { font-size: 32px; line-height: 1; }
 .panel-block h2 { font-size: 28px; }
+.studio-panel .chips { margin-bottom: 8px; }
+.studio-panel .chip { padding: 6px 10px; font-size: 14px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   border: 1px solid var(--line);
@@ -217,11 +227,13 @@ h1 { font-size: clamp(56px, 8vw, 96px); line-height: 0.92; }
 
 @media (max-width: 960px) {
   .hero, .studio, .piece-grid, .template-grid, .steps { grid-template-columns: 1fr; }
-  .studio-panel { max-height: none; border-left: 0; border-top: 1px solid var(--line); }
-  .site-header { padding: 2px 16px 12px; }
-  .wordmark img { height: 88px; }
-  .nav { font-size: 16px; }
-  .nav .hide-sm { display: none; }
+  .studio-page { height: auto; min-height: 100vh; overflow: auto; }
+  .studio { grid-template-columns: 1fr; }
+  .studio-stage { min-height: 52vh; }
+  .studio-panel { border-left: 0; border-top: 1px solid var(--line); }
+  .site-header { padding: 2px 16px 8px; }
+  .wordmark img { height: 68px; }
+  .nav { font-size: 15px; }
   h1 { font-size: 56px; }
   .stage { min-height: 340px; }
 }

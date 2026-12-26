@@ -4,90 +4,61 @@ import { Canvas } from "@react-three/fiber";
 import { ContactShadows, Environment, OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
+import { NecklaceChain } from "./NecklaceChain";
 import { buildPiece } from "@/lib/engine/build";
 import { STONES } from "@/lib/engine/catalog";
 import type { BuiltPiece, Design, GemInstance } from "@/lib/engine/types";
+import { brilliantGeometry, stoneOptics } from "@/lib/viewer/brilliant";
 
 function metalMaterial(design: Design) {
   const gold = design.metal === "gold";
-  const roughness = design.finish === "polished" ? 0.16 : design.finish === "brushed" ? 0.38 : 0.48;
+  const roughness = design.finish === "polished" ? 0.09 : design.finish === "brushed" ? 0.3 : 0.42;
   return new THREE.MeshPhysicalMaterial({
-    color: gold ? "#e4c27a" : "#e7e4df",
+    color: gold ? "#d4ae5c" : "#e4e1db",
     metalness: 1,
     roughness,
-    clearcoat: design.finish === "polished" ? 0.4 : 0.05,
-    envMapIntensity: 1.15,
+    clearcoat: design.finish === "polished" ? 0.4 : 0.06,
+    clearcoatRoughness: 0.16,
+    envMapIntensity: 1.35,
   });
-}
-
-function gemGeometry(gem: GemInstance) {
-  if (gem.kind === "pearl" || gem.cut === "pearl") return new THREE.SphereGeometry(gem.mm / 2, 28, 18);
-  const geo = new THREE.CylinderGeometry(gem.mm * 0.22, gem.mm * 0.46, gem.mm * 0.42, gem.cut === "round" ? 16 : 8, 1);
-  if (gem.cut === "oval") geo.scale(1, 1, 1.32);
-  if (gem.cut === "pear") geo.scale(0.92, 1, 1.4);
-  if (gem.cut === "marquise") geo.scale(0.7, 1, 1.7);
-  if (gem.cut === "emerald") geo.scale(0.85, 1, 1.2);
-  if (gem.cut === "princess" || gem.cut === "cushion") geo.scale(1.05, 1, 1.05);
-  return geo;
 }
 
 function Gems({ gems }: { gems: GemInstance[] }) {
   return (
     <group>
       {gems.map((gem, i) => {
-        const color = STONES.find((s) => s.id === gem.kind)?.color ?? "#ffffff";
+        const color =
+          gem.kind === "pink-sapphire" ? "#e56b98"
+          : gem.kind === "sapphire" ? "#2457c5"
+          : gem.kind === "ruby" ? "#b11238"
+          : gem.kind === "emerald" ? "#0f7a4c"
+          : gem.kind === "diamond" ? "#f4f7fb"
+          : STONES.find((s) => s.id === gem.kind)?.color ?? "#ffffff";
         const pearl = gem.kind === "pearl";
+        const optics = stoneOptics(gem.kind);
+        const geometry = pearl ? new THREE.SphereGeometry(gem.mm / 2, 32, 22) : brilliantGeometry(gem.cut === "pearl" ? "round" : gem.cut, gem.mm);
+        const lift = gem.mm * 0.08;
         return (
-          <mesh key={i} geometry={gemGeometry(gem)} position={gem.position} rotation={gem.rotation}>
-            <meshPhysicalMaterial
-              color={color}
-              metalness={pearl ? 0.02 : 0.08}
-              roughness={pearl ? 0.22 : 0.08}
-              transmission={pearl ? 0 : 0.35}
-              thickness={gem.mm * 0.6}
-              ior={pearl ? 1.45 : 2.3}
-              flatShading={!pearl}
-              transparent
-              opacity={pearl ? 1 : 0.92}
-            />
+          <mesh key={i} geometry={geometry} position={[gem.position[0], gem.position[1], gem.position[2] + lift]} rotation={gem.rotation} castShadow>
+            {pearl ? (
+              <meshPhysicalMaterial color={color} roughness={0.22} metalness={0} clearcoat={0.85} clearcoatRoughness={0.18} sheen={0.6} sheenColor="#fff7f2" envMapIntensity={1.1} />
+            ) : (
+              <meshPhysicalMaterial
+                color={color}
+                metalness={0.08}
+                roughness={0.08}
+                transmission={0.12}
+                thickness={gem.mm * 0.45}
+                ior={optics.ior}
+                clearcoat={0.85}
+                clearcoatRoughness={0.05}
+                envMapIntensity={1.35}
+                flatShading
+              />
+            )}
           </mesh>
         );
       })}
-    </group>
-  );
-}
-
-function Chain({ built, design }: { built: BuiltPiece; design: Design }) {
-  const chain = built.chain;
-  const links = useMemo(() => {
-    if (!chain) return [];
-    const count = chain.drape === "necklace" ? 42 : 28;
-    const items: { pos: [number, number, number]; rot: [number, number, number] }[] = [];
-    for (let i = 0; i < count; i++) {
-      const t = i / (count - 1);
-      if (chain.drape === "necklace") {
-        const x = (t - 0.5) * 32;
-        const y = 8.4 + (1 - Math.sin(t * Math.PI)) * 7.5;
-        const z = Math.sin(t * Math.PI) * 1.2;
-        items.push({ pos: [x, y, z], rot: [0, 0, t * Math.PI] });
-      } else {
-        const a = t * Math.PI * 2;
-        const r = design.bracelet.innerMm / 2 + 2;
-        items.push({ pos: [Math.sin(a) * r, Math.cos(a) * r, 0], rot: [0, 0, -a] });
-      }
-    }
-    return items;
-  }, [chain, design.bracelet.innerMm]);
-  if (!chain) return null;
-  const radius = chain.radiusMm;
-  return (
-    <group>
-      {links.map((link, i) => (
-        <mesh key={i} position={link.pos} rotation={link.rot}>
-          <torusGeometry args={[chain.linkMm * 0.28, radius * 0.45, 8, 14]} />
-          <meshPhysicalMaterial color={design.metal === "gold" ? "#e4c27a" : "#e7e4df"} metalness={1} roughness={0.22} />
-        </mesh>
-      ))}
     </group>
   );
 }
@@ -129,27 +100,16 @@ function Model({ design, onBuilt }: { design: Design; onBuilt?: (built: BuiltPie
 
   const material = useMemo(() => metalMaterial(design), [design]);
 
-  if (error) return null;
-  if (!geometry || !built) return null;
+  if (error || !geometry || !built) return null;
 
-  const span = Math.max(
-    built.bounds.max[0] - built.bounds.min[0],
-    built.bounds.max[1] - built.bounds.min[1],
-    built.bounds.max[2] - built.bounds.min[2],
-    built.chain?.drape === "necklace" ? 36 : 12,
-  );
-  const scale = (design.kind === "necklace" ? 16 : 13) / span;
-  const necklace = design.kind === "necklace";
+  const bailY = built.bounds.max[1] - 1.35;
+  const scale = 0.36;
 
   return (
-    <group
-      scale={scale}
-      position={necklace ? [0, -4.2, 0] : [0, 0, 0]}
-      rotation={necklace || design.kind === "earrings" ? [0.08, 0.15, 0] : [1.05, 0.4, 0.15]}
-    >
+    <group scale={scale} position={[0, -0.55, 0]} rotation={[0.18, 0.28, 0]}>
       <mesh geometry={geometry} material={material} castShadow />
       <Gems gems={built.gems} />
-      <Chain built={built} design={design} />
+      <NecklaceChain design={design} bailY={bailY} />
     </group>
   );
 }
@@ -165,16 +125,23 @@ export function JewelryViewer({
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  if (!ready) return <div className="viewer-fallback">Preparing the studio…</div>;
+  if (!ready) return <div className="viewer-fallback">Preparing the necklace…</div>;
   return (
-    <Canvas camera={{ position: [0, 1.5, 26], fov: 32 }} dpr={[1, 1.75]} shadows>
+    <Canvas
+      camera={{ position: [0, 0.1, 22], fov: 32 }}
+      dpr={[1, 2]}
+      shadows
+      gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.92 }}
+    >
       <color attach="background" args={["#ffffff"]} />
-      <ambientLight intensity={0.55} />
-      <directionalLight position={[8, 12, 6]} intensity={1.4} castShadow />
-      <Environment preset="studio" />
+      <ambientLight intensity={0.32} />
+      <directionalLight position={[7, 9, 6]} intensity={1.35} castShadow shadow-mapSize={[1024, 1024]} />
+      <directionalLight position={[-6, 2, 5]} intensity={0.55} color="#ffe6c8" />
+      <directionalLight position={[0, -2, 8]} intensity={0.25} />
+      <Environment preset="studio" environmentIntensity={0.85} />
       <Model design={design} onBuilt={onBuilt} />
-      <ContactShadows opacity={0.28} scale={30} blur={2.4} far={12} />
-      <OrbitControls enablePan={false} autoRotate={autoRotate} autoRotateSpeed={0.7} minDistance={12} maxDistance={48} />
+      <ContactShadows opacity={0.22} scale={22} blur={2.8} far={10} position={[0, -5.4, 0]} />
+      <OrbitControls enablePan={false} autoRotate={autoRotate} autoRotateSpeed={0.55} minDistance={14} maxDistance={42} target={[0, -0.4, 0]} />
     </Canvas>
   );
 }
