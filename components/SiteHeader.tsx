@@ -1,11 +1,10 @@
 import Link from "next/link";
+import { BrandLogo } from "./BrandLogo";
 
 export function SiteHeader() {
   return (
     <header className="site-header">
-      <Link href="/" className="wordmark">
-        Flori<span>fly</span>
-      </Link>
+      <BrandLogo />
       <nav className="nav">
         <Link className="hide-sm" href="/#templates">
           Templates
