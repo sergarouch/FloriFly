@@ -103,13 +103,27 @@ function prongHead(
   return { solid, gemZ: zBase + 1.15, gem: { mm: stoneMm, cut } };
 }
 
+function settingOutline(cut: StoneCut, w: number, h: number): SimplePolygon {
+  if (cut === "pear") return teardropPoly(w, h, 40);
+  if (cut === "marquise") {
+    const pts: SimplePolygon = [];
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2;
+      const pinch = 0.42 + 0.58 * Math.abs(Math.sin(a));
+      pts.push([Math.cos(a) * (w / 2) * pinch, Math.sin(a) * (h / 2)]);
+    }
+    return pts;
+  }
+  return ovalPoly(w, h, 40);
+}
+
 function bezelHead(kernel: Kernel, scope: Scope, stoneMm: number, cut: StoneCut, zBase: number): { solid: Manifold; gemZ: number } {
   const [sx, sy] = cutScale(cut);
   const rx = (stoneMm / 2) * sx + 0.55;
   const ry = (stoneMm / 2) * sy + 0.55;
   const wall = 0.7;
-  const outer = scope.keep(new kernel.CrossSection([ccw(ovalPoly(rx * 2, ry * 2, 40))]));
-  const inner = scope.keep(new kernel.CrossSection([ccw(ovalPoly((rx - wall) * 2, (ry - wall) * 2, 40))]));
+  const outer = scope.keep(new kernel.CrossSection([ccw(settingOutline(cut, rx * 2, ry * 2))]));
+  const inner = scope.keep(new kernel.CrossSection([ccw(settingOutline(cut, (rx - wall) * 2, (ry - wall) * 2))]));
   const ring = scope.keep(outer.subtract(inner));
   const bezel = scope.keep(kernel.Manifold.extrude(ring, 1.5, 0, 0, 1, false).translate([0, 0, zBase]));
   const floor = scope.keep(
@@ -329,7 +343,7 @@ export function buildPendantSolid(
     const section = textSection(kernel, scope, engraving, font, cap);
     if (section) {
       const letters = scope.keep(
-        kernel.Manifold.extrude(section, 0.7, 0, 0, 1, false).scale([-1, -1, 1]).translate([0, 0, t / 2 - 0.02]),
+        kernel.Manifold.extrude(section, 0.7, 0, 0, 1, false).translate([0, 0, t / 2 - 0.02]),
       );
       solid = scope.keep(solid.add(letters));
     }
