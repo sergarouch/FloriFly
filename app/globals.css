@@ -203,6 +203,7 @@ h1 { font-size: clamp(48px, 7vw, 84px); line-height: 0.92; }
 
 .prose { max-width: 720px; margin: 0 auto; padding: 36px 24px 60px; line-height: 1.6; }
 .prose h1 { font-size: 48px; margin-bottom: 12px; }
+.prose a { color: var(--berry); text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 960px) {
   .hero, .studio, .piece-grid, .template-grid, .steps { grid-template-columns: 1fr; }

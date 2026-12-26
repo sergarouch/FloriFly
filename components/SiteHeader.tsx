@@ -13,6 +13,9 @@ export function SiteHeader() {
         <Link className="hide-sm" href="/#process">
           How it works
         </Link>
+        <Link className="hide-sm" href="/contact">
+          Contact
+        </Link>
         <Link className="btn" href="/design">
           Design a piece
         </Link>
