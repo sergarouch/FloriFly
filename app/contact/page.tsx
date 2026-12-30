@@ -3,7 +3,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = {
   title: "Contact — Florifly",
-  description: "Contact Florifly in Bergen County, New Jersey.",
+  description: "Contact the Florifly necklace studio in Bergen County, New Jersey.",
 };
 
 export default function ContactPage() {

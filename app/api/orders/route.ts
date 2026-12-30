@@ -55,6 +55,9 @@ export async function POST(request: Request) {
   }
 
   const design = sanitizeDesign(src.design);
+  if (design.kind !== "necklace") {
+    return NextResponse.json({ error: "Florifly is making necklaces only." }, { status: 400 });
+  }
   let built;
   try {
     built = await buildPiece(design);
