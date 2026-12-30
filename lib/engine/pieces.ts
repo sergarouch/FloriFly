@@ -343,7 +343,7 @@ export function buildPendantSolid(
     const section = textSection(kernel, scope, engraving, font, cap);
     if (section) {
       const letters = scope.keep(
-        kernel.Manifold.extrude(section, 0.7, 0, 0, 1, false).translate([0, 0, t / 2 - 0.02]),
+        kernel.Manifold.extrude(section, 1.05, 0, 0, 1, false).translate([0, 0, t / 2 - 0.04]),
       );
       solid = scope.keep(solid.add(letters));
     }

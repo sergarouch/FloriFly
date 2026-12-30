@@ -3,29 +3,13 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { ChainStyle, Design } from "@/lib/engine/types";
+import { metalLook } from "@/lib/viewer/metal";
 
 function drapePoint(t: number, bailY: number, lengthIn: number) {
-  const half = 15.5 + (lengthIn - 16) * 0.42;
-  const rise = 8.6 + (lengthIn - 16) * 0.28;
+  const half = 15.4 + (lengthIn - 16) * 0.4;
+  const rise = 8.4 + (lengthIn - 16) * 0.26;
   const u = t * 2 - 1;
-  return new THREE.Vector3(u * half, bailY + rise * u * u, 1.15 * (1 - u * u));
-}
-
-function linkGeometry(style: ChainStyle, linkMm: number, wire: number) {
-  if (style === "paperclip") {
-    const geo = new THREE.TorusGeometry(linkMm * 0.34, wire * 0.72, 8, 20);
-    geo.scale(1.9, 0.72, 1);
-    return geo;
-  }
-  if (style === "box") {
-    return new THREE.TorusGeometry(linkMm * 0.3, wire * 0.78, 4, 4);
-  }
-  if (style === "curb") {
-    const geo = new THREE.TorusGeometry(linkMm * 0.36, wire * 0.7, 8, 16);
-    geo.scale(1.25, 1, 0.48);
-    return geo;
-  }
-  return new THREE.TorusGeometry(linkMm * 0.33, wire * 0.68, 10, 18);
+  return new THREE.Vector3(u * half, bailY + rise * u * u, 1.05 * (1 - u * u));
 }
 
 function basisAt(prev: THREE.Vector3, next: THREE.Vector3) {
@@ -36,6 +20,82 @@ function basisAt(prev: THREE.Vector3, next: THREE.Vector3) {
   side.normalize();
   const normal = new THREE.Vector3().crossVectors(tangent, side).normalize();
   return { tangent, side, normal };
+}
+
+function roundedLoop(width: number, height: number, radius: number, wire: number) {
+  const hw = width / 2;
+  const hh = height / 2;
+  const rr = Math.min(radius, hw - wire, hh - wire);
+  const corners: [number, number, number][] = [
+    [hw - rr, hh - rr, 0],
+    [-hw + rr, hh - rr, Math.PI / 2],
+    [-hw + rr, -hh + rr, Math.PI],
+    [hw - rr, -hh + rr, (Math.PI * 3) / 2],
+  ];
+  const points: THREE.Vector3[] = [];
+  for (const [cx, cy, start] of corners) {
+    for (let i = 0; i <= 7; i++) {
+      const a = start + (i / 7) * (Math.PI / 2);
+      points.push(new THREE.Vector3(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 0));
+    }
+  }
+  const curve = new THREE.CatmullRomCurve3(points, true, "catmullrom", 0.05);
+  return new THREE.TubeGeometry(curve, 80, wire, 12, true);
+}
+
+function linkGeometry(style: ChainStyle, linkMm: number, wire: number) {
+  if (style === "paperclip") return roundedLoop(linkMm * 2.2, linkMm * 0.82, linkMm * 0.3, wire * 1.05);
+  if (style === "box") {
+    const geo = new THREE.TorusGeometry(linkMm * 0.4, wire * 0.62, 8, 4);
+    geo.rotateZ(Math.PI / 4);
+    return geo;
+  }
+  if (style === "curb") {
+    const geo = new THREE.TorusGeometry(linkMm * 0.4, wire * 0.58, 10, 22);
+    geo.scale(1.45, 0.72, 0.55);
+    return geo;
+  }
+  const geo = new THREE.TorusGeometry(linkMm * 0.4, wire * 0.5, 12, 28);
+  geo.scale(1.62, 1, 1);
+  return geo;
+}
+
+function linkLength(geometry: THREE.BufferGeometry) {
+  geometry.computeBoundingBox();
+  const size = new THREE.Vector3();
+  geometry.boundingBox!.getSize(size);
+  return Math.max(size.x, size.y);
+}
+
+function sampleDrape(bailY: number, lengthIn: number, spacing: number) {
+  const samples: THREE.Vector3[] = [];
+  const steps = 240;
+  for (let i = 0; i <= steps; i++) samples.push(drapePoint(i / steps, bailY, lengthIn));
+  const placed: { point: THREE.Vector3; tangent: THREE.Vector3; side: THREE.Vector3; normal: THREE.Vector3 }[] = [];
+  let traveled = 0;
+  let nextAt = spacing * 0.5;
+  for (let i = 1; i < samples.length; i++) {
+    const prev = samples[i - 1];
+    const point = samples[i];
+    const segment = prev.distanceTo(point);
+    while (traveled + segment >= nextAt) {
+      const t = (nextAt - traveled) / Math.max(segment, 1e-6);
+      const at = prev.clone().lerp(point, t);
+      const ahead = drapePoint(Math.min(1, (i + 1) / steps), bailY, lengthIn);
+      const behind = drapePoint(Math.max(0, (i - 2) / steps), bailY, lengthIn);
+      placed.push({ point: at, ...basisAt(behind, ahead) });
+      nextAt += spacing;
+    }
+    traveled += segment;
+  }
+  return placed;
+}
+
+function orientLink(dummy: THREE.Object3D, tangent: THREE.Vector3, faceNormal: THREE.Vector3) {
+  const x = tangent.clone().normalize();
+  const z = faceNormal.clone().addScaledVector(x, -faceNormal.dot(x)).normalize();
+  const y = new THREE.Vector3().crossVectors(z, x).normalize();
+  dummy.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
 }
 
 function RopeChain({
@@ -52,22 +112,22 @@ function RopeChain({
   roughness: number;
 }) {
   const tubes = useMemo(() => {
-    const turns = 46;
+    const turns = 62;
     const make = (phase: number) => {
       const pts: THREE.Vector3[] = [];
-      const steps = 220;
+      const steps = 280;
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
         const p = drapePoint(t, bailY, lengthIn);
-        const prev = drapePoint(Math.max(0, t - 0.01), bailY, lengthIn);
-        const next = drapePoint(Math.min(1, t + 0.01), bailY, lengthIn);
+        const prev = drapePoint(Math.max(0, t - 0.008), bailY, lengthIn);
+        const next = drapePoint(Math.min(1, t + 0.008), bailY, lengthIn);
         const { side, normal } = basisAt(prev, next);
         const angle = phase + t * turns * Math.PI * 2;
-        p.addScaledVector(side, Math.cos(angle) * wire * 0.72);
-        p.addScaledVector(normal, Math.sin(angle) * wire * 0.72);
+        p.addScaledVector(side, Math.cos(angle) * wire * 0.7);
+        p.addScaledVector(normal, Math.sin(angle) * wire * 0.7);
         pts.push(p);
       }
-      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, wire * 0.48, 7, false);
+      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 280, wire * 0.46, 8, false);
     };
     return [make(0), make(Math.PI)];
   }, [bailY, lengthIn, wire]);
@@ -76,7 +136,7 @@ function RopeChain({
     <group>
       {tubes.map((geo, i) => (
         <mesh key={i} geometry={geo} castShadow>
-          <meshPhysicalMaterial color={color} metalness={1} roughness={roughness} envMapIntensity={1.45} clearcoat={0.35} />
+          <meshPhysicalMaterial color={color} metalness={1} roughness={roughness} clearcoat={0.03} clearcoatRoughness={0.12} envMapIntensity={1} />
         </mesh>
       ))}
     </group>
@@ -85,49 +145,62 @@ function RopeChain({
 
 export function NecklaceChain({ design, bailY }: { design: Design; bailY: number }) {
   const style = design.necklace.chain;
-  const wire = Math.max(0.28, design.necklace.chainMm * 0.34);
-  const linkMm = Math.max(2.2, design.necklace.chainMm * 2.15);
-  const color = design.metal === "gold" ? "#d7b56d" : "#e4e1db";
-  const roughness = design.finish === "polished" ? 0.12 : design.finish === "brushed" ? 0.32 : 0.42;
+  const wire = Math.max(0.2, design.necklace.chainMm * 0.26);
+  const linkMm = Math.max(2.3, design.necklace.chainMm * 2.2);
+  const { color, roughness } = metalLook(design);
   const mesh = useRef<THREE.InstancedMesh>(null);
-
-  const count = style === "paperclip" ? 28 : style === "box" ? 46 : 54;
   const geometry = useMemo(() => linkGeometry(style, linkMm, wire), [style, linkMm, wire]);
-  const matrices = useMemo(() => {
-    const list: THREE.Matrix4[] = [];
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < count; i++) {
-      const t = (i + 0.5) / count;
-      const p = drapePoint(t, bailY, design.necklace.lengthIn);
-      const prev = drapePoint(Math.max(0, t - 0.012), bailY, design.necklace.lengthIn);
-      const next = drapePoint(Math.min(1, t + 0.012), bailY, design.necklace.lengthIn);
-      const { tangent } = basisAt(prev, next);
-      dummy.position.copy(p);
-      dummy.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), tangent);
-      if (style === "cable" && i % 2 === 1) dummy.rotateX(Math.PI / 2);
-      if (style === "curb") dummy.rotateX(i % 2 === 0 ? 0.35 : -0.35);
-      if (style === "paperclip" && i % 2 === 1) dummy.rotateX(Math.PI / 2);
-      dummy.updateMatrix();
-      list.push(dummy.matrix.clone());
-    }
-    return list;
-  }, [bailY, count, design.necklace.lengthIn, style]);
+  const overlap = style === "paperclip" ? 0.46 : style === "box" ? 0.7 : style === "curb" ? 0.58 : 0.54;
+  const spacing = Math.max(0.7, linkLength(geometry) * overlap);
+  const placed = useMemo(() => sampleDrape(bailY, design.necklace.lengthIn, spacing), [bailY, design.necklace.lengthIn, spacing]);
 
   useLayoutEffect(() => {
     if (!mesh.current) return;
-    matrices.forEach((matrix, i) => mesh.current!.setMatrixAt(i, matrix));
+    const dummy = new THREE.Object3D();
+    placed.forEach((link, i) => {
+      dummy.position.copy(link.point);
+      if (style === "curb") {
+        orientLink(dummy, link.tangent, link.normal);
+        dummy.rotateX(i % 2 === 0 ? 0.55 : -0.55);
+      } else {
+        const face = i % 2 === 0 ? link.normal : link.side;
+        orientLink(dummy, link.tangent, face);
+      }
+      dummy.updateMatrix();
+      mesh.current!.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.current.count = placed.length;
     mesh.current.instanceMatrix.needsUpdate = true;
-  }, [matrices]);
+  }, [placed, style]);
+
+  const jump = useMemo(() => new THREE.TorusGeometry(1.05, 0.22, 10, 24), []);
 
   if (style === "rope") {
-    return <RopeChain bailY={bailY} lengthIn={design.necklace.lengthIn} wire={wire} color={color} roughness={roughness} />;
+    return (
+      <group>
+        <RopeChain bailY={bailY} lengthIn={design.necklace.lengthIn} wire={wire} color={color} roughness={roughness} />
+        <mesh geometry={jump} position={[0, bailY, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <meshPhysicalMaterial color={color} metalness={1} roughness={roughness} clearcoat={0.03} envMapIntensity={1} />
+        </mesh>
+      </group>
+    );
   }
 
   return (
     <group>
-      <instancedMesh ref={mesh} args={[geometry, undefined, count]} castShadow>
-        <meshPhysicalMaterial color={color} metalness={1} roughness={roughness} envMapIntensity={1.45} clearcoat={design.finish === "polished" ? 0.45 : 0.08} />
+      <instancedMesh ref={mesh} args={[geometry, undefined, Math.max(placed.length, 1)]} castShadow>
+        <meshPhysicalMaterial
+          color={color}
+          metalness={1}
+          roughness={roughness}
+          clearcoat={design.finish === "polished" ? 0.03 : 0.01}
+          clearcoatRoughness={0.12}
+          envMapIntensity={1}
+        />
       </instancedMesh>
+      <mesh geometry={jump} position={[0, bailY, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <meshPhysicalMaterial color={color} metalness={1} roughness={roughness} clearcoat={0.03} envMapIntensity={1} />
+      </mesh>
     </group>
   );
 }
