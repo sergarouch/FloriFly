@@ -12,6 +12,7 @@ import {
   type Kernel,
   type Scope,
 } from "./kernel";
+import { HOLLOW_FACE_MM, HOLLOW_MIN_INSET_MM, HOLLOW_RIM_MM, hollowBackAllowed } from "./hollow";
 import { textSection, textWidth } from "./text";
 import type { BuildNote, Design, GemInstance, PendantShape, StoneCut } from "./types";
 import type { Manifold, SimplePolygon } from "manifold-3d";
@@ -321,6 +322,33 @@ function bail(kernel: Kernel, scope: Scope, y: number, thickness: number): Manif
   return scope.keep(loop.rotate([90, 0, 0]).translate([0, y - 0.85, 0]));
 }
 
+function hollowPocket(
+  kernel: Kernel,
+  scope: Scope,
+  shape: PendantShape,
+  w: number,
+  h: number,
+  t: number,
+): Manifold | null {
+  const outline = scope.keep(new kernel.CrossSection([ccw(pendantOutline(shape, w, h))]));
+  const inset = scope.keep(outline.offset(-HOLLOW_RIM_MM, "Round"));
+  if (inset.isEmpty()) return null;
+  const box = inset.bounds();
+  const span = Math.min(box.max[0] - box.min[0], box.max[1] - box.min[1]);
+  if (span <= HOLLOW_MIN_INSET_MM) return null;
+
+  const depth = t - HOLLOW_FACE_MM;
+  if (depth <= 0.05) return null;
+  // Back is -Z. Cut from just behind the back face up to the 0.7 mm front wall.
+  let pocket = scope.keep(kernel.Manifold.extrude(inset, depth + 0.04, 0, 0, 1, false));
+  pocket = scope.keep(pocket.translate([0, 0, -t / 2 - 0.02]));
+
+  // Keep the bail join solid. The loop sinks into the top of the plate.
+  const bailKeep = scope.keep(kernel.Manifold.cube([4.8, 4.4, depth + 0.3], true));
+  const bailAt = scope.keep(bailKeep.translate([0, h / 2 - 1.15, -t / 2 + depth / 2]));
+  return scope.keep(pocket.subtract(bailAt));
+}
+
 export function buildPendantSolid(
   kernel: Kernel,
   scope: Scope,
@@ -331,6 +359,7 @@ export function buildPendantSolid(
   engraving: string,
   font: Design["necklace"]["font"],
   notes: BuildNote[],
+  hollowBack = false,
 ): Manifold {
   const plate = extrudePoly(kernel, scope, pendantOutline(shape, w, h), t, true);
   const loop = bail(kernel, scope, h / 2 + 1.1, t);
@@ -347,6 +376,11 @@ export function buildPendantSolid(
       );
       solid = scope.keep(solid.add(letters));
     }
+  }
+  if (hollowBack) {
+    const pocket = hollowPocket(kernel, scope, shape, w, h, t);
+    if (pocket) solid = scope.keep(solid.subtract(pocket));
+    else notes.push({ level: "warn", text: "Hollow back was turned off because the inset outline is too narrow." });
   }
   return solid;
 }
@@ -379,7 +413,8 @@ export function buildNecklace(kernel: Kernel, scope: Scope, design: Design, note
   const shape = n.style === "nameplate" ? "bar" : n.style === "charm" ? n.pendant : n.pendant;
   const w = n.style === "nameplate" ? Math.max(n.pendantW, 18) : n.pendantW;
   const h = n.style === "nameplate" ? Math.min(n.pendantH, 12) : n.pendantH;
-  let solid = buildPendantSolid(kernel, scope, shape, w, h, n.pendantT, n.engraving, n.font, notes);
+  const hollow = n.hollowBack && hollowBackAllowed(design);
+  let solid = buildPendantSolid(kernel, scope, shape, w, h, n.pendantT, n.engraving, n.font, notes, hollow);
 
   if (n.style === "pendant" && n.stoneMm > 0) {
     const head =

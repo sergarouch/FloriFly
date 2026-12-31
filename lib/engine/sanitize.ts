@@ -1,4 +1,5 @@
 import { LIMITS, defaultDesign } from "./catalog";
+import { hollowBackAllowed } from "./hollow";
 import { cleanEngraving } from "./text";
 import type {
   BandProfile,
@@ -94,6 +95,8 @@ export function sanitizeDesign(input: unknown): Design {
   base.necklace.setting = pick(necklace.setting, SETTINGS, base.necklace.setting);
   base.necklace.engraving = cleanEngraving(typeof necklace.engraving === "string" ? necklace.engraving : "");
   base.necklace.font = pick(necklace.font, FONTS, base.necklace.font);
+  base.necklace.hollowBack = bool(necklace.hollowBack, base.necklace.hollowBack);
+  if (!hollowBackAllowed(base)) base.necklace.hollowBack = false;
 
   base.bracelet.style = pick(bracelet.style, BRACE, base.bracelet.style);
   base.bracelet.innerMm = num(bracelet.innerMm, LIMITS.innerMm[0], LIMITS.innerMm[1], base.bracelet.innerMm);

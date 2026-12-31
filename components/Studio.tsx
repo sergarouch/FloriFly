@@ -20,6 +20,7 @@ import {
   templateById,
 } from "@/lib/engine/catalog";
 import { designTitle } from "@/lib/engine/describe";
+import { hollowBackBlockReason } from "@/lib/engine/hollow";
 import { sanitizeDesign } from "@/lib/engine/sanitize";
 import type { BuiltPiece, Design } from "@/lib/engine/types";
 
@@ -192,6 +193,19 @@ export function Studio({ template }: { template?: string }) {
               <Range label="Width" value={necklace.pendantW} min={LIMITS.pendantW[0]} max={LIMITS.pendantW[1]} step={0.5} unit="mm" onChange={(v) => update((d) => { d.necklace.pendantW = v; })} />
               <Range label="Height" value={necklace.pendantH} min={LIMITS.pendantH[0]} max={LIMITS.pendantH[1]} step={0.5} unit="mm" onChange={(v) => update((d) => { d.necklace.pendantH = v; })} />
               <Range label="Thickness" value={necklace.pendantT} min={LIMITS.pendantT[0]} max={LIMITS.pendantT[1]} step={0.1} unit="mm" onChange={(v) => update((d) => { d.necklace.pendantT = v; })} />
+              {hollowBackBlockReason(design) ? (
+                <p className="hint">{hollowBackBlockReason(design)}</p>
+              ) : (
+                <Chips
+                  label="Back"
+                  value={necklace.hollowBack ? "hollow" : "solid"}
+                  options={[
+                    { id: "solid", label: "Solid" },
+                    { id: "hollow", label: "Hollow" },
+                  ]}
+                  onChange={(back) => update((d) => { d.necklace.hollowBack = back === "hollow"; })}
+                />
+              )}
             </div>
           )}
 
