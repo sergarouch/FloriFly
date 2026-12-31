@@ -1,10 +1,11 @@
-import { Suspense } from "react";
 import { Studio } from "@/components/Studio";
 
-export default function HomePage() {
-  return (
-    <Suspense fallback={<div className="viewer-fallback">Opening the studio…</div>}>
-      <Studio />
-    </Suspense>
-  );
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ template?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const template = typeof params.template === "string" ? params.template : undefined;
+  return <Studio template={template} />;
 }
