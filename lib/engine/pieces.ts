@@ -13,8 +13,9 @@ import {
   type Scope,
 } from "./kernel";
 import { HOLLOW_FACE_MM, HOLLOW_MIN_INSET_MM, HOLLOW_RIM_MM, hollowBackAllowed } from "./hollow";
-import { textSection, textWidth } from "./text";
-import type { BuildNote, Design, GemInstance, PendantShape, StoneCut } from "./types";
+import { buildCutoutName, isCutout } from "./cutout";
+import { isArmenianFont, textSection, textWidth } from "./text";
+import type { BuildNote, BuiltPiece, Design, GemInstance, PendantShape, StoneCut } from "./types";
 import type { Manifold, SimplePolygon } from "manifold-3d";
 
 const SEG = 72;
@@ -148,7 +149,7 @@ function engraveInside(kernel: Kernel, scope: Scope, band: Manifold, design: Des
   if (width > maxW) {
     notes.push({ level: "warn", text: "The inside engraving is long for this ring size. Shorten it so the letters stay readable." });
   }
-  const section = textSection(kernel, scope, text, design.ring.font, cap);
+  const section = textSection(kernel, scope, text, design.ring.font, cap, notes);
   if (!section) return band;
   const depth = 0.35;
   const flat = scope.keep(kernel.Manifold.extrude(section, depth + 0.15, 0, 0, 1, true));
@@ -177,7 +178,7 @@ function signetHead(kernel: Kernel, scope: Scope, design: Design, outerR: number
     if (textWidth(design.ring.engraving, design.ring.font, cap) > faceW - 2) {
       notes.push({ level: "warn", text: "The signet letters are wide for this face. Use fewer characters or a smaller style." });
     }
-    const section = textSection(kernel, scope, design.ring.engraving, design.ring.font, cap);
+    const section = textSection(kernel, scope, design.ring.engraving, design.ring.font, cap, notes);
     if (section) {
       const letters = scope.keep(kernel.Manifold.extrude(section, 0.55, 0, 0, 1, false));
       const placed = scope.keep(
@@ -365,11 +366,14 @@ export function buildPendantSolid(
   const loop = bail(kernel, scope, h / 2 + 1.1, t);
   let solid = scope.keep(plate.add(loop));
   if (engraving) {
-    const cap = Math.min(h * 0.42, shape === "bar" ? h * 0.55 : 4.2);
+    const roomy = Math.min(h * 0.42, shape === "bar" ? h * 0.55 : 4.2);
+    // Armenian letters run wide, so they shrink to the plate, down to a readable 2.2 mm.
+    const fit = isArmenianFont(font) ? Math.min(1, (w - 2.3) / textWidth(engraving, font, roomy)) : 1;
+    const cap = Math.max(roomy * fit, Math.min(roomy, 2.2));
     if (textWidth(engraving, font, cap) > w - 2.2) {
       notes.push({ level: "warn", text: "The lettering is wide for this pendant. Shorten the text or enlarge the pendant." });
     }
-    const section = textSection(kernel, scope, engraving, font, cap);
+    const section = textSection(kernel, scope, engraving, font, cap, notes);
     if (section) {
       const letters = scope.keep(
         kernel.Manifold.extrude(section, 1.05, 0, 0, 1, false).translate([0, 0, t / 2 - 0.04]),
@@ -385,9 +389,19 @@ export function buildPendantSolid(
   return solid;
 }
 
-export function buildNecklace(kernel: Kernel, scope: Scope, design: Design, notes: BuildNote[]): { solid: Manifold; gems: GemInstance[] } {
+export function buildNecklace(
+  kernel: Kernel,
+  scope: Scope,
+  design: Design,
+  notes: BuildNote[],
+): { solid: Manifold; gems: GemInstance[]; anchors?: BuiltPiece["chainAnchors"] } {
   const n = design.necklace;
   const gems: GemInstance[] = [];
+  if (isCutout(design)) {
+    notes.push({ level: "info", text: "The chain is specified for assembly. The print file is the name with a ring at each end." });
+    const name = buildCutoutName(kernel, scope, design, notes);
+    return { solid: name.solid, gems, anchors: name.anchors };
+  }
   notes.push({
     level: "info",
     text: "The chain is specified for assembly. The print file is the pendant, bail, and setting.",
@@ -498,7 +512,7 @@ export function buildBracelet(kernel: Kernel, scope: Scope, design: Design, note
 
   if (b.engraving && b.style !== "tennis") {
     const cap = Math.min(2.2, b.width * 0.45);
-    const section = textSection(kernel, scope, b.engraving, b.font, cap);
+    const section = textSection(kernel, scope, b.engraving, b.font, cap, notes);
     if (section) {
       const flat = scope.keep(kernel.Manifold.extrude(section, 0.4, 0, 0, 1, true));
       const cutter = scope.keep(

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { JewelryViewer } from "./JewelryViewer";
 import { SiteHeader } from "./SiteHeader";
 import {
+  ARMENIAN_FONTS,
   CHAINS,
   CUTS,
   FINISHES,
@@ -20,8 +21,10 @@ import {
   templateById,
 } from "@/lib/engine/catalog";
 import { designTitle } from "@/lib/engine/describe";
+import { CUTOUT_MAX_CHARS, CUTOUT_THICKNESS_MM, isCutout } from "@/lib/engine/cutout";
 import { hollowBackBlockReason } from "@/lib/engine/hollow";
 import { sanitizeDesign } from "@/lib/engine/sanitize";
+import { hasArmenian } from "@/lib/engine/text";
 import type { BuiltPiece, Design } from "@/lib/engine/types";
 
 const NECKLACE_TEMPLATES = TEMPLATES.filter((template) => template.kind === "necklace");
@@ -101,11 +104,21 @@ export function Studio({ template }: { template?: string }) {
 
   const [design, setDesign] = useState<Design>(initial);
   const [built, setBuilt] = useState<BuiltPiece | null>(null);
+  const [buildError, setBuildError] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
   const [status, setStatus] = useState("");
   const [sending, setSending] = useState(false);
+
+  const showBuilt = useCallback((next: BuiltPiece) => {
+    setBuilt(next);
+    setBuildError("");
+  }, []);
+  const showBuildError = useCallback((message: string) => {
+    setBuilt(null);
+    setBuildError(message);
+  }, []);
 
   const update = (patch: (draft: Design) => void) => {
     setDesign((current) => {
@@ -137,7 +150,9 @@ export function Studio({ template }: { template?: string }) {
   }
 
   const necklace = design.necklace;
-  const showPendant = necklace.style !== "solitaire";
+  const cutout = isCutout(design);
+  const armenian = hasArmenian(necklace.engraving);
+  const showPendant = necklace.style !== "solitaire" && !cutout;
   const showStone = necklace.style === "pendant" || necklace.style === "solitaire";
 
   return (
@@ -145,7 +160,7 @@ export function Studio({ template }: { template?: string }) {
       <SiteHeader />
       <div className="studio">
         <div className="studio-stage stage">
-          <JewelryViewer design={design} onBuilt={setBuilt} autoRotate={false} />
+          <JewelryViewer design={design} onBuilt={showBuilt} onError={showBuildError} autoRotate={false} />
           <div className="toast">Drag to turn · scroll to zoom</div>
         </div>
         <aside className="studio-panel">
@@ -155,6 +170,11 @@ export function Studio({ template }: { template?: string }) {
               {built ? `About ${built.weightG.toFixed(2)} g before the chain. ` : ""}
               Sterling silver or 14k gold, made in Bergen County.
             </p>
+            {buildError && (
+              <p className="note warn" role="alert">
+                {buildError}
+              </p>
+            )}
             {built?.notes.map((note, index) => (
               <p key={`${note.level}-${index}`} className={note.level === "warn" ? "note warn" : "note"}>
                 {note.text}
@@ -186,6 +206,29 @@ export function Studio({ template }: { template?: string }) {
             <Range label="Length" value={necklace.lengthIn} min={LIMITS.lengthIn[0]} max={LIMITS.lengthIn[1]} step={1} unit="in" onChange={(v) => update((d) => { d.necklace.lengthIn = v; })} />
             <Range label="Chain width" value={necklace.chainMm} min={LIMITS.chainMm[0]} max={LIMITS.chainMm[1]} step={0.1} unit="mm" onChange={(v) => update((d) => { d.necklace.chainMm = v; })} />
           </div>
+
+          {necklace.style === "nameplate" && (
+            <div className="panel-block">
+              <p className="hint">Back plate</p>
+              <Chips
+                label="Back plate"
+                value={necklace.backPlate ? "on" : "off"}
+                options={[
+                  { id: "on", label: "On" },
+                  { id: "off", label: "Off, cut-out name" },
+                ]}
+                onChange={(plate) => update((d) => { d.necklace.backPlate = plate === "on"; })}
+              />
+              {cutout && (
+                <>
+                  <Range label="Letter height" value={necklace.letterMm} min={LIMITS.letterMm[0]} max={LIMITS.letterMm[1]} step={0.5} unit="mm" onChange={(v) => update((d) => { d.necklace.letterMm = v; })} />
+                  <p className="hint">
+                    The letters are the piece, {CUTOUT_THICKNESS_MM[design.metal].toFixed(1)} mm thick, with a ring at each end for the chain. Use 3 to {CUTOUT_MAX_CHARS} characters.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
 
           {showPendant && (
             <div className="panel-block">
@@ -224,12 +267,13 @@ export function Studio({ template }: { template?: string }) {
               <input
                 id={letteringId}
                 type="text"
-                maxLength={LIMITS.engraving}
+                maxLength={cutout ? CUTOUT_MAX_CHARS : LIMITS.engraving}
                 value={necklace.engraving}
                 onChange={(e) => update((d) => { d.necklace.engraving = e.target.value; })}
               />
             </div>
-            <Chips label="Font" value={necklace.font} options={FONTS} onChange={(font) => update((d) => { d.necklace.font = font; })} />
+            <Chips label="Font" value={necklace.font} options={armenian ? ARMENIAN_FONTS : FONTS} onChange={(font) => update((d) => { d.necklace.font = font; })} />
+            {armenian && <p className="hint">Armenian lettering uses the two Armenian fonts.</p>}
           </div>
 
           <form className="panel-block" onSubmit={submit}>
@@ -245,7 +289,7 @@ export function Studio({ template }: { template?: string }) {
               <label htmlFor={notesId}>Notes</label>
               <textarea id={notesId} rows={2} maxLength={600} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>
-            <button className="btn" type="submit" disabled={sending}>
+            <button className="btn" type="submit" disabled={sending || Boolean(buildError)}>
               {sending ? "Sending…" : "Send this necklace"}
             </button>
             <p className="hint">

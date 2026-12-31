@@ -107,6 +107,11 @@ export const FONTS: { id: EngraveFont; label: string }[] = [
   { id: "sans", label: "Sans" },
 ];
 
+export const ARMENIAN_FONTS: { id: EngraveFont; label: string }[] = [
+  { id: "armenian-serif", label: "Armenian serif" },
+  { id: "armenian-sans", label: "Armenian sans" },
+];
+
 export const SETTINGS: { id: SettingStyle; label: string }[] = [
   { id: "prong", label: "Prong" },
   { id: "bezel", label: "Bezel" },
@@ -131,6 +136,7 @@ export const LIMITS = {
   pendantW: [8, 28] as const,
   pendantH: [8, 32] as const,
   pendantT: [1.2, 3] as const,
+  letterMm: [8, 12] as const,
   innerMm: [54, 72] as const,
   braceletWidth: [2, 14] as const,
   braceletThickness: [1.4, 4] as const,
@@ -185,6 +191,8 @@ export function defaultDesign(kind: PieceKind = "ring"): Design {
       engraving: "",
       font: "script",
       hollowBack: false,
+      backPlate: true,
+      letterMm: 10,
     },
     bracelet: {
       style: "bangle",
