@@ -51,8 +51,10 @@ With `DATABASE_URL` unset, local runs use PGlite in `.pglite/`. Do not commit th
 
 Useful checks: `npx tsc --noEmit`, `npx vitest run`, and `npm run build`.
 
+## Necklace box
+
+`cad/necklace-box/` holds a printable shipping box for one necklace: base, snap lid, and insert. The lid carries the Florifly wordmark. Closed size is 124 × 124 × 28.4 mm. Print notes are in `cad/necklace-box/README.md`. These files are for printing the box. They are not a page on the website.
+
 ## What this repository is not
 
 There is no desktop executable. Florifly is the website.
-
-A printable necklace shipping box was designed as CAD and print files on a separate branch. Those files are not part of the current site.
