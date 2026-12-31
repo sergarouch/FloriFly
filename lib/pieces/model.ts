@@ -1,4 +1,4 @@
-import { meshFromOcct, type PreviewMesh } from "./mesh";
+import { DIAMOND_COLOR, modelFromOcct, type PreviewMesh, type PreviewModel } from "./mesh";
 
 const MAX_MODEL_BYTES = 20 * 1024 * 1024;
 
@@ -38,11 +38,11 @@ function readStl(bytes: Uint8Array): PreviewMesh {
   return { positions: Float32Array.from(positions), indices };
 }
 
-export async function previewFromModel(name: string, bytes: Uint8Array): Promise<PreviewMesh> {
+export async function previewFromModel(name: string, bytes: Uint8Array): Promise<PreviewModel> {
   if (bytes.byteLength === 0) throw new Error("The model file is empty.");
   if (bytes.byteLength > MAX_MODEL_BYTES) throw new Error("The model is larger than 20 MB.");
   const ext = extension(name);
-  if (ext === "stl") return readStl(bytes);
+  if (ext === "stl") return { ...readStl(bytes), gems: [] };
   if (ext !== "step" && ext !== "stp") throw new Error("Import a STEP or STL model.");
 
   const occtimportjs = (await import("occt-import-js")).default;
@@ -50,12 +50,19 @@ export async function previewFromModel(name: string, bytes: Uint8Array): Promise
   const result = occt.ReadStepFile(bytes, {
     linearUnit: "millimeter",
     linearDeflectionType: "absolute_value",
-    linearDeflection: 0.035,
-    angularDeflection: 0.22,
+    linearDeflection: 0.03,
+    angularDeflection: 0.45,
   }) as {
     success?: boolean;
-    meshes?: { attributes?: { position?: { array?: number[] } }; index?: { array?: number[] } }[];
+    meshes?: { name?: string; color?: number[]; attributes?: { position?: { array?: number[] } }; index?: { array?: number[] } }[];
   };
   if (!result?.success || !result.meshes?.length) throw new Error("The STEP model could not be read.");
-  return meshFromOcct(result.meshes);
+  return modelFromOcct(result.meshes);
+}
+
+/** Adds a separate stone file to a model. A file without named gem parts is drawn as diamond. */
+export async function withStones(model: PreviewModel, name: string, bytes: Uint8Array): Promise<PreviewModel> {
+  const stone = await previewFromModel(name, bytes);
+  const { positions, indices } = stone;
+  return { ...model, gems: [...model.gems, { color: DIAMOND_COLOR, mesh: { positions, indices } }, ...stone.gems] };
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { readPiecePackage } from "@/lib/pieces/package";
-import { previewFromModel } from "@/lib/pieces/model";
+import { previewFromModel, withStones } from "@/lib/pieces/model";
 import { sanitizePieceParams, validatePieceParams } from "@/lib/pieces/schema";
 import { insertPiece, listPieces } from "@/lib/pieces/store";
 import { requestIsSameOrigin, requireAdmin } from "@/lib/server/admin";
@@ -21,11 +21,11 @@ export async function POST(request: Request) {
     const pack = form.get("package");
     if (pack instanceof File) {
       const imported = readPiecePackage(new Uint8Array(await pack.arrayBuffer()));
-      const mesh = await previewFromModel(imported.modelName, imported.modelBytes);
-      const stoneMesh = imported.stoneName && imported.stoneBytes
-        ? await previewFromModel(imported.stoneName, imported.stoneBytes)
-        : null;
-      const piece = await insertPiece({ ...imported, mesh, stoneMesh });
+      const metal = await previewFromModel(imported.modelName, imported.modelBytes);
+      const mesh = imported.stoneName && imported.stoneBytes
+        ? await withStones(metal, imported.stoneName, imported.stoneBytes)
+        : metal;
+      const piece = await insertPiece({ ...imported, mesh });
       return NextResponse.json({ piece });
     }
 

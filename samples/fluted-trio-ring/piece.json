@@ -1,0 +1,30 @@
+{
+  "format": "florifly-piece",
+  "version": 1,
+  "name": "Fluted Trio Ring",
+  "kind": "ring",
+  "description": "Three carved ruby-red beads, each topped with a bezel-set diamond, on a wide tapered band pavé-set with diamonds. Modeled at US size 7.",
+  "priceUsd": 1,
+  "quantity": 1,
+  "published": false,
+  "model": "model.step",
+  "units": "mm",
+  "modeledSize": { "system": "US", "size": "7", "innerDiameterMm": 17.35 },
+  "sizes": [
+    { "id": "6", "label": "6", "innerDiameterMm": 16.51 },
+    { "id": "7", "label": "7", "innerDiameterMm": 17.35 },
+    { "id": "8", "label": "8", "innerDiameterMm": 18.19 }
+  ],
+  "customizations": [
+    {
+      "id": "metal",
+      "label": "Metal",
+      "type": "choice",
+      "default": "silver",
+      "options": [
+        { "id": "silver", "label": "Sterling silver" },
+        { "id": "gold", "label": "14k gold" }
+      ]
+    }
+  ]
+}

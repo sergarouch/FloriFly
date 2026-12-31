@@ -10,7 +10,7 @@ declare module "occt-import-js" {
       } | null,
     ) => {
       success?: boolean;
-      meshes?: { attributes?: { position?: { array?: number[] } }; index?: { array?: number[] } }[];
+      meshes?: { name?: string; color?: number[]; attributes?: { position?: { array?: number[] } }; index?: { array?: number[] } }[];
     };
   };
   export default function occtimportjs(): Promise<OcctModule>;

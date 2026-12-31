@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { previewFromModel } from "@/lib/pieces/model";
+import { previewFromModel, withStones } from "@/lib/pieces/model";
 import { sanitizePieceParams, validatePieceParams } from "@/lib/pieces/schema";
 import { deletePiece, getPieceModel, updatePiece } from "@/lib/pieces/store";
 import { requestIsSameOrigin, requireAdmin } from "@/lib/server/admin";
@@ -26,11 +26,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (!current) return NextResponse.json({ error: "That piece was not found." }, { status: 404 });
       const name = modelFile ? modelFile.name : current.name;
       const bytes = modelFile ? new Uint8Array(await modelFile.arrayBuffer()) : current.bytes;
-      const mesh = await previewFromModel(name, bytes);
-      const stoneMesh = stoneFile
-        ? await previewFromModel(stoneFile.name, new Uint8Array(await stoneFile.arrayBuffer()))
-        : null;
-      const piece = await updatePiece(id, params, { name, bytes, mesh, stoneMesh });
+      const metal = await previewFromModel(name, bytes);
+      const mesh = stoneFile
+        ? await withStones(metal, stoneFile.name, new Uint8Array(await stoneFile.arrayBuffer()))
+        : metal;
+      const piece = await updatePiece(id, params, { name, bytes, mesh });
       if (!piece) return NextResponse.json({ error: "That piece was not found." }, { status: 404 });
       return NextResponse.json({ piece });
     }
