@@ -5,6 +5,18 @@ const url = process.env.DATABASE_URL?.trim() ?? "";
 const files = (await readdir("migrations").catch(() => []))
   .filter((f) => f.endsWith(".sql"))
   .sort();
+const app = await readFile("cursor-app.json", "utf8")
+  .then((text) => JSON.parse(text))
+  .catch(() => null);
+const declaresDatabase = typeof app?.database === "string" && app.database.trim() !== "";
+const publishedBuild =
+  process.env.NODE_ENV === "production" || (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
+if (url === "" && files.length > 0 && declaresDatabase && publishedBuild) {
+  console.error(
+    "migrate: DATABASE_URL is required because cursor-app.json declares a database and migration files exist",
+  );
+  process.exit(1);
+}
 if (url === "" || files.length === 0) {
   console.log("migrate: nothing to do");
   process.exit(0);
