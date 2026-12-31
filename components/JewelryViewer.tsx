@@ -2,7 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import { ContactShadows, OrbitControls } from "@react-three/drei";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { GemRefractionMaterial } from "./GemRefractionMaterial";
 import { NecklaceChain } from "./NecklaceChain";
@@ -112,11 +112,15 @@ function Model({
 
   if (!geometry || !built) return null;
 
+  // Long names shrink to fit; everything else keeps its true relative size.
+  const width = built.bounds.max[0] - built.bounds.min[0];
+  const scale = 0.34 * Math.min(1, 34 / width);
+
   return (
-    <group scale={0.34} position={[0, -0.2, 0]} rotation={[0.02, 0.06, 0]}>
+    <group scale={scale} position={[0, -0.2, 0]} rotation={[0.02, 0.06, 0]}>
       <mesh geometry={geometry} material={material} castShadow />
       <Gems gems={built.gems} envMap={cube} />
-      <NecklaceChain design={design} bailY={built.bounds.max[1] - 1.15} />
+      <NecklaceChain design={design} bailY={built.bounds.max[1] - 1.15} anchors={built.chainAnchors} />
     </group>
   );
 }
@@ -124,10 +128,12 @@ function Model({
 export function JewelryViewer({
   design,
   onBuilt,
+  onError,
   autoRotate = true,
 }: {
   design: Design;
   onBuilt?: (built: BuiltPiece) => void;
+  onError?: (message: string) => void;
   autoRotate?: boolean;
 }) {
   const [ready, setReady] = useState(false);
@@ -135,6 +141,13 @@ export function JewelryViewer({
   const [maps, setMaps] = useState<{ cube: THREE.CubeTexture; pmrem: THREE.Texture } | null>(null);
   useEffect(() => setReady(true), []);
   useEffect(() => setError(""), [design]);
+  const fail = useCallback(
+    (message: string) => {
+      setError(message);
+      onError?.(message);
+    },
+    [onError],
+  );
   if (!ready) return <div className="viewer-fallback">Preparing the necklace…</div>;
   if (error) return <div className="viewer-fallback">{error}</div>;
   return (
@@ -149,7 +162,7 @@ export function JewelryViewer({
       <directionalLight position={[-3.2, 6.4, 4.4]} intensity={0.95} castShadow shadow-mapSize={[1024, 1024]} />
       <directionalLight position={[4.2, 1.4, 3.4]} intensity={0.18} />
       <StudioEnvironment onReady={setMaps} />
-      {maps && <Model design={design} cube={maps.cube} onBuilt={onBuilt} onError={setError} />}
+      {maps && <Model design={design} cube={maps.cube} onBuilt={onBuilt} onError={fail} />}
       <ContactShadows opacity={0.18} scale={20} blur={2.4} far={9} position={[0, -5.1, 0]} />
       <OrbitControls enablePan={false} autoRotate={autoRotate} autoRotateSpeed={0.4} minDistance={14} maxDistance={42} target={[0, -0.15, 0]} />
     </Canvas>

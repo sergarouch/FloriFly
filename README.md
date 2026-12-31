@@ -19,6 +19,10 @@ The studio is necklace-only. Styles are pendant, solitaire, nameplate, and charm
 
 The solid model is built with Manifold. The chain is drawn for the preview and is specified for assembly; the print file is the pendant, bail, and setting. Lettering on a pendant is raised, not cut through the plate.
 
+A nameplate can drop its back plate, so the letters are the piece. Cut-out names take 3 to 10 characters with capitals 8 to 12 mm tall, 1.2 mm thick in silver and 1.0 mm in gold. Letters are thickened up to 0.35 mm a side to reach a 0.8 mm stroke, and dots are tied to their stems. Serif, Sans, and Armenian sit on a 0.8 mm bar; Script and Brush get the bar only when their letters don't join. A 3 mm jump ring goes on each end. The build warns about strokes under 0.8 mm and gaps under 0.6 mm, and refuses a name that is not one solid piece.
+
+Lettering accepts Armenian (U+0530 to U+058F and the ligatures at U+FB13 to U+FB17) in Noto Serif Armenian and Noto Sans Armenian, under the SIL Open Font License in `licenses/noto-armenian-OFL.txt`. Their outlines are in `lib/engine/glyphs-armenian.json`, which the browser downloads only when Armenian is typed. Both glyph files come from `node scripts/build-glyphs.mjs`. A letter the font cannot draw is reported, not skipped.
+
 A pendant can have a hollow back when it has a plate, is at least 1.4 mm thick, and the outline inset by 0.8 mm stays wider than 2 mm. The pocket follows the pendant outline, leaves a 0.7 mm front face, and stays clear of the bail so the join stays solid. If those limits are not met, the Studio shows why and treats the back as solid. Solitaire settings have no plate, so they stay solid.
 
 Sending a design posts the sanitized design to `/api/orders`. The order is stored before email is attempted. The studio receives the design details and an STL. A missing database fails the request in production instead of keeping the order only in memory. Order posts are limited by body size and by recent submissions.

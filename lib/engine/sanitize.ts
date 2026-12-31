@@ -1,6 +1,6 @@
 import { LIMITS, defaultDesign } from "./catalog";
 import { hollowBackAllowed } from "./hollow";
-import { cleanEngraving } from "./text";
+import { cleanEngraving, fontForText } from "./text";
 import type {
   BandProfile,
   BraceletStyle,
@@ -33,7 +33,7 @@ const BRACE: BraceletStyle[] = ["bangle", "cuff", "tennis", "charm"];
 const EAR: EarringStyle[] = ["stud", "hoop", "huggie", "drop"];
 const CHAINS: ChainStyle[] = ["cable", "curb", "rope", "box", "paperclip"];
 const PENDANTS: PendantShape[] = ["circle", "oval", "heart", "bar", "teardrop", "initial"];
-const FONTS: EngraveFont[] = ["script", "brush", "serif", "sans"];
+const FONTS: EngraveFont[] = ["script", "brush", "serif", "sans", "armenian-serif", "armenian-sans"];
 const PLACES: EngravePlace[] = ["inside", "signet", "pendant", "band"];
 
 function pick<T extends string>(value: unknown, allowed: T[], fallback: T): T {
@@ -78,7 +78,7 @@ export function sanitizeDesign(input: unknown): Design {
   base.ring.haloMm = num(ring.haloMm, LIMITS.haloMm[0], LIMITS.haloMm[1], base.ring.haloMm);
   base.ring.sideStoneMm = num(ring.sideStoneMm, LIMITS.sideStoneMm[0], LIMITS.sideStoneMm[1], base.ring.sideStoneMm);
   base.ring.engraving = cleanEngraving(typeof ring.engraving === "string" ? ring.engraving : "");
-  base.ring.font = pick(ring.font, FONTS, base.ring.font);
+  base.ring.font = fontForText(base.ring.engraving, pick(ring.font, FONTS, base.ring.font));
   base.ring.engravePlace = pick(ring.engravePlace, PLACES, base.ring.engravePlace);
 
   base.necklace.style = pick(necklace.style, NECK, base.necklace.style);
@@ -94,7 +94,9 @@ export function sanitizeDesign(input: unknown): Design {
   base.necklace.stoneMm = num(necklace.stoneMm, LIMITS.stoneMm[0], LIMITS.stoneMm[1], base.necklace.stoneMm);
   base.necklace.setting = pick(necklace.setting, SETTINGS, base.necklace.setting);
   base.necklace.engraving = cleanEngraving(typeof necklace.engraving === "string" ? necklace.engraving : "");
-  base.necklace.font = pick(necklace.font, FONTS, base.necklace.font);
+  base.necklace.font = fontForText(base.necklace.engraving, pick(necklace.font, FONTS, base.necklace.font));
+  base.necklace.backPlate = base.necklace.style !== "nameplate" || bool(necklace.backPlate, true);
+  base.necklace.letterMm = num(necklace.letterMm, LIMITS.letterMm[0], LIMITS.letterMm[1], base.necklace.letterMm, 0.5);
   base.necklace.hollowBack = bool(necklace.hollowBack, base.necklace.hollowBack);
   if (!hollowBackAllowed(base)) base.necklace.hollowBack = false;
 
@@ -108,7 +110,7 @@ export function sanitizeDesign(input: unknown): Design {
   base.bracelet.stoneMm = num(bracelet.stoneMm, 1.8, 4, base.bracelet.stoneMm);
   base.bracelet.charm = pick(bracelet.charm, PENDANTS, base.bracelet.charm);
   base.bracelet.engraving = cleanEngraving(typeof bracelet.engraving === "string" ? bracelet.engraving : "");
-  base.bracelet.font = pick(bracelet.font, FONTS, base.bracelet.font);
+  base.bracelet.font = fontForText(base.bracelet.engraving, pick(bracelet.font, FONTS, base.bracelet.font));
 
   base.earrings.style = pick(earrings.style, EAR, base.earrings.style);
   base.earrings.diameter = num(earrings.diameter, LIMITS.hoopMm[0], LIMITS.hoopMm[1], base.earrings.diameter);

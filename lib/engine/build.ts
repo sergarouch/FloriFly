@@ -1,8 +1,10 @@
 import { METALS } from "./catalog";
-import { loadKernel, Scope, solidToMesh } from "./kernel";
+import { isCutout } from "./cutout";
+import { loadKernel, Scope, solidToMesh, type Manifold } from "./kernel";
 import { buildBracelet, buildEarrings, buildNecklace, buildRing } from "./pieces";
 import { sanitizeDesign } from "./sanitize";
-import type { BuildNote, BuiltPiece, ChainPreview, Design } from "./types";
+import { loadGlyphsFor } from "./text";
+import type { BuildNote, BuiltPiece, ChainPreview, Design, GemInstance } from "./types";
 
 function chainFor(design: Design): ChainPreview | null {
   if (design.kind === "necklace") {
@@ -28,11 +30,12 @@ function chainFor(design: Design): ChainPreview | null {
 
 export async function buildPiece(input: unknown): Promise<BuiltPiece> {
   const design = sanitizeDesign(input);
-  const kernel = await loadKernel();
+  const lettering = design.kind === "earrings" ? "" : design[design.kind].engraving;
+  const [kernel] = await Promise.all([loadKernel(), loadGlyphsFor(lettering)]);
   const scope = new Scope();
   const notes: BuildNote[] = [];
   try {
-    const built =
+    const built: { solid: Manifold; gems: GemInstance[]; anchors?: BuiltPiece["chainAnchors"] } =
       design.kind === "ring"
         ? buildRing(kernel, scope, design, notes)
         : design.kind === "necklace"
@@ -47,6 +50,9 @@ export async function buildPiece(input: unknown): Promise<BuiltPiece> {
     }
     const parts = built.solid.decompose();
     for (const part of parts) scope.keep(part);
+    if (isCutout(design) && parts.length !== 1) {
+      throw new Error(`This name comes out as ${parts.length} separate pieces, so it can't be made as a cut-out. Change the lettering or font, or turn the back plate on.`);
+    }
     const allowedParts = design.kind === "earrings" ? 2 : 1;
     if (parts.length > allowedParts) {
       notes.push({ level: "warn", text: "The model separated into extra pieces. Increase thickness where parts meet." });
@@ -59,6 +65,7 @@ export async function buildPiece(input: unknown): Promise<BuiltPiece> {
       mesh,
       gems: built.gems,
       chain: chainFor(design),
+      chainAnchors: built.anchors ?? null,
       volumeMm3,
       weightG: (volumeMm3 / 1000) * density,
       bounds: {
