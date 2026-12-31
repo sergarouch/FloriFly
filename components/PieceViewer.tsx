@@ -26,9 +26,9 @@ function compressHighlights(texture: THREE.DataTexture) {
     const b = THREE.DataUtils.fromHalfFloat(data[i + 2]);
     const peak = Math.max(r, g, b);
     let scale = 1;
-    if (peak > 1) {
-      const excess = peak - 1;
-      scale = (1 + excess / (1 + excess * 0.62)) / peak;
+    if (peak > 0.72) {
+      const excess = peak - 0.72;
+      scale = (0.72 + excess / (1 + excess * 0.9)) / peak;
     }
     data[i] = THREE.DataUtils.toHalfFloat(r * scale);
     data[i + 1] = THREE.DataUtils.toHalfFloat(g * scale);
@@ -63,7 +63,7 @@ export function PieceViewer({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 0.96;
     node.appendChild(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
@@ -83,15 +83,16 @@ export function PieceViewer({
       compressHighlights(hdr);
       envTarget = pmrem.fromEquirectangular(hdr);
       scene.environment = envTarget.texture;
-      scene.environmentIntensity = 0.86;
+      scene.environmentIntensity = 0.38;
       scene.environmentRotation.set(0.08, 1.7, 0);
     });
 
-    const key = new THREE.DirectionalLight(0xfff6ea, 0.55);
-    key.position.set(8, 12, 6);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.42));
+    const key = new THREE.DirectionalLight(0xfff8f2, 0.38);
+    key.position.set(6, 10, 8);
     scene.add(key);
-    const fill = new THREE.DirectionalLight(0xf4f7ff, 0.22);
-    fill.position.set(-8, 4, -6);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.28);
+    fill.position.set(-7, 5, 4);
     scene.add(fill);
 
     const resize = () => {
@@ -138,10 +139,10 @@ export function PieceViewer({
         const material = new THREE.MeshPhysicalMaterial({
           color: metal === "silver" ? "#c5c3be" : "#c4923c",
           metalness: 1,
-          roughness: finish === "brushed" ? 0.27 : 0.08,
-          clearcoat: finish === "polished" ? 0.04 : 0.01,
-          clearcoatRoughness: 0.1,
-          envMapIntensity: 1.05,
+          roughness: finish === "brushed" ? 0.38 : 0.22,
+          clearcoat: finish === "polished" ? 0.02 : 0,
+          clearcoatRoughness: 0.2,
+          envMapIntensity: 0.42,
         });
         mesh = new THREE.Mesh(geometry, material);
         scene.add(mesh);
