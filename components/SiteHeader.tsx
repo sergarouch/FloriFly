@@ -7,7 +7,9 @@ export function SiteHeader() {
       <BrandLogo />
       <nav className="nav">
         <Link href="/">Studio</Link>
+        <Link href="/pieces">Pieces</Link>
         <Link href="/contact">Contact</Link>
+        <Link href="/admin">Admin</Link>
       </nav>
     </header>
   );

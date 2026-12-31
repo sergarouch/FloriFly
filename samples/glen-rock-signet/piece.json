@@ -1,0 +1,83 @@
+{
+  "format": "florifly-piece",
+  "version": 1,
+  "name": "Glen Rock Signet",
+  "kind": "ring",
+  "description": "An oval signet on a plain band, modeled at US size 7. Choose the size, metal, finish, and an optional engraving on the face.",
+  "priceUsd": 640,
+  "model": "model.step",
+  "units": "mm",
+  "modeledSize": {
+    "system": "US",
+    "size": "7",
+    "innerDiameterMm": 17.32
+  },
+  "sizes": [
+    {
+      "id": "5",
+      "label": "5",
+      "innerDiameterMm": 15.7
+    },
+    {
+      "id": "6",
+      "label": "6",
+      "innerDiameterMm": 16.51
+    },
+    {
+      "id": "7",
+      "label": "7",
+      "innerDiameterMm": 17.32
+    },
+    {
+      "id": "8",
+      "label": "8",
+      "innerDiameterMm": 18.14
+    },
+    {
+      "id": "9",
+      "label": "9",
+      "innerDiameterMm": 18.95
+    }
+  ],
+  "customizations": [
+    {
+      "id": "metal",
+      "label": "Metal",
+      "type": "choice",
+      "default": "gold",
+      "options": [
+        {
+          "id": "gold",
+          "label": "14k gold"
+        },
+        {
+          "id": "silver",
+          "label": "Sterling silver"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "label": "Finish",
+      "type": "choice",
+      "default": "polished",
+      "options": [
+        {
+          "id": "polished",
+          "label": "High polish"
+        },
+        {
+          "id": "brushed",
+          "label": "Brushed"
+        }
+      ]
+    },
+    {
+      "id": "engraving",
+      "label": "Face engraving",
+      "type": "text",
+      "maxLength": 12,
+      "default": ""
+    }
+  ]
+}

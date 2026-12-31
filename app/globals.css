@@ -221,12 +221,59 @@ h1 { font-size: clamp(56px, 8vw, 96px); line-height: 0.92; }
   color: var(--muted);
 }
 
+.piece-layout, .admin-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 420px);
+  gap: 24px;
+  align-items: start;
+}
+.piece-stage {
+  min-height: 520px;
+  border-radius: 32px;
+  background: #ffffff;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  position: relative;
+}
+.piece-stage canvas { width: 100% !important; height: 100% !important; display: block; }
+.piece-panel h1 { font-size: 56px; }
+.piece-price { color: var(--berry); font-size: 22px; margin: 8px 0; }
+.admin-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 20px;
+  display: grid;
+  gap: 8px;
+}
+.admin-card h1, .admin-card h2 { font-size: 40px; }
+.admin-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.admin-list { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-row, .admin-custom { display: grid; grid-template-columns: 1fr 140px auto; gap: 8px; margin: 8px 0; }
+.admin-custom { grid-template-columns: 1fr; padding: 10px; border: 1px solid var(--line); border-radius: 16px; }
+.admin-format pre {
+  white-space: pre-wrap;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 12px;
+  overflow: auto;
+}
+.admin-card input[type="text"], .admin-card input[type="email"], .admin-card input[type="password"], .admin-card input[type="number"], .admin-card textarea, .admin-card select, .admin-custom input, .admin-row input {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: white;
+  width: 100%;
+}
+
 .prose { max-width: 720px; margin: 0 auto; padding: 36px 24px 60px; line-height: 1.6; }
 .prose h1 { font-size: 56px; margin-bottom: 12px; }
 .prose a { color: var(--berry); text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 960px) {
-  .hero, .studio, .piece-grid, .template-grid, .steps { grid-template-columns: 1fr; }
+  .hero, .studio, .piece-grid, .template-grid, .steps, .piece-layout, .admin-layout { grid-template-columns: 1fr; }
   .studio-page { height: auto; min-height: 100vh; overflow: auto; }
   .studio { grid-template-columns: 1fr; }
   .studio-stage { min-height: 52vh; }
