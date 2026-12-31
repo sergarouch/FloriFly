@@ -1,3 +1,4 @@
+import { isCutout } from "./cutout";
 import type { Design } from "./types";
 
 export const HOLLOW_FACE_MM = 0.7;
@@ -16,7 +17,7 @@ export function pendantBuildSize(design: Design): { w: number; h: number; t: num
 
 /** Why hollow back is unavailable, or null when the option may be offered. */
 export function hollowBackBlockReason(design: Design): string | null {
-  if (design.kind !== "necklace" || design.necklace.style === "solitaire") {
+  if (design.kind !== "necklace" || design.necklace.style === "solitaire" || isCutout(design)) {
     return "Hollow back is only for pendants with a plate.";
   }
   const { w, h, t } = pendantBuildSize(design);

@@ -11,7 +11,7 @@ export type BraceletStyle = "bangle" | "cuff" | "tennis" | "charm";
 export type EarringStyle = "stud" | "hoop" | "huggie" | "drop";
 export type ChainStyle = "cable" | "curb" | "rope" | "box" | "paperclip";
 export type PendantShape = "circle" | "oval" | "heart" | "bar" | "teardrop" | "initial";
-export type EngraveFont = "script" | "brush" | "serif" | "sans";
+export type EngraveFont = "script" | "brush" | "serif" | "sans" | "armenian-serif" | "armenian-sans";
 export type EngravePlace = "inside" | "signet" | "pendant" | "band";
 
 export type Design = {
@@ -52,6 +52,10 @@ export type Design = {
     engraving: string;
     font: EngraveFont;
     hollowBack: boolean;
+    /** Nameplate only. Off makes the letters themselves the piece. */
+    backPlate: boolean;
+    /** Capital letter height of a cut-out name. */
+    letterMm: number;
   };
   bracelet: {
     style: BraceletStyle;
@@ -106,6 +110,8 @@ export type BuiltPiece = {
   mesh: SolidMesh;
   gems: GemInstance[];
   chain: ChainPreview | null;
+  /** Ring centers when the chain joins the piece at both ends instead of one bail. */
+  chainAnchors: [[number, number], [number, number]] | null;
   volumeMm3: number;
   weightG: number;
   bounds: { min: [number, number, number]; max: [number, number, number] };
