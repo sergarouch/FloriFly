@@ -7,7 +7,7 @@ const SESSION_DAYS = 7;
 
 export function adminCredentials(): { email: string; password: string } | null {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase() ?? "";
-  const password = process.env.ADMIN_PASSWORD ?? "";
+  const password = process.env.ADMIN_PASSWORD?.trim() ?? "";
   if (email && password) return { email, password };
   return null;
 }
@@ -30,7 +30,7 @@ export function credentialsMatch(email: string, password: string): boolean {
   const expected = adminCredentials();
   if (!expected) return false;
   const emailOk = safeEqual(email.trim().toLowerCase(), expected.email);
-  const passwordOk = safeEqual(password, expected.password);
+  const passwordOk = safeEqual(password.trim(), expected.password);
   return emailOk && passwordOk;
 }
 
