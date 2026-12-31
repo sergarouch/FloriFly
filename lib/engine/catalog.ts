@@ -192,7 +192,7 @@ export function defaultDesign(kind: PieceKind = "ring"): Design {
       font: "script",
       hollowBack: false,
       backPlate: true,
-      letterMm: 10,
+      letterMm: 12,
     },
     bracelet: {
       style: "bangle",

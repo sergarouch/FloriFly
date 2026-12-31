@@ -78,6 +78,16 @@ describe("cut-out names", () => {
     expect(silver.weightG).toBeLessThan(plate.weightG);
   });
 
+  it("defaults to a letter height that builds Florifly in script without warnings", async () => {
+    const { letterMm } = defaultDesign("necklace").necklace;
+    expect(letterMm).toBe(12);
+    for (const metal of ["silver", "gold"] as const) {
+      const built = await buildPiece(cutout("Florifly", { letterMm }, metal));
+      expect(built.printableParts).toBe(1);
+      expect(built.notes.filter((note) => note.level === "warn")).toEqual([]);
+    }
+  });
+
   it("adds the bar when script letters do not join", async () => {
     const built = await buildPiece(cutout("Anna"));
     expect(built.printableParts).toBe(1);
