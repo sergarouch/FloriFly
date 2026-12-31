@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
+import { requireIdentity } from "../../../cursor/identity";
 import { buildPiece } from "@/lib/engine/build";
 import { sanitizeDesign } from "@/lib/engine/sanitize";
 import { meshToStl } from "@/lib/engine/stl";
@@ -57,6 +58,12 @@ async function readBody(request: Request): Promise<{ ok: true; body: unknown } |
 
 export async function POST(request: Request) {
   try {
+    const identity = await requireIdentity(request);
+    if (identity instanceof Response) return identity;
+    if (identity.stage === "preview") {
+      return NextResponse.json({ error: "Orders can only be sent from the live studio." }, { status: 403 });
+    }
+
     const parsed = await readBody(request);
     if (!parsed.ok) return parsed.response;
 
