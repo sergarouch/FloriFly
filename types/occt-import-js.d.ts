@@ -2,7 +2,12 @@ declare module "occt-import-js" {
   type OcctModule = {
     ReadStepFile: (
       content: Uint8Array,
-      params: { linearUnit?: string } | null,
+      params: {
+        linearUnit?: string;
+        linearDeflectionType?: "bounding_box_ratio" | "absolute_value";
+        linearDeflection?: number;
+        angularDeflection?: number;
+      } | null,
     ) => {
       success?: boolean;
       meshes?: { attributes?: { position?: { array?: number[] } }; index?: { array?: number[] } }[];

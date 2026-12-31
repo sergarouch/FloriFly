@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 function decodeMesh(buffer: ArrayBuffer): { positions: Float32Array; indices: Uint32Array } {
   const view = new DataView(buffer);
@@ -16,7 +18,36 @@ function decodeMesh(buffer: ArrayBuffer): { positions: Float32Array; indices: Ui
   return { positions, indices };
 }
 
-export function PieceViewer({ slug, scale, metal }: { slug: string; scale: number; metal: "gold" | "silver" }) {
+function compressHighlights(texture: THREE.DataTexture) {
+  const data = texture.image.data as Uint16Array;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = THREE.DataUtils.fromHalfFloat(data[i]);
+    const g = THREE.DataUtils.fromHalfFloat(data[i + 1]);
+    const b = THREE.DataUtils.fromHalfFloat(data[i + 2]);
+    const peak = Math.max(r, g, b);
+    let scale = 1;
+    if (peak > 1) {
+      const excess = peak - 1;
+      scale = (1 + excess / (1 + excess * 0.62)) / peak;
+    }
+    data[i] = THREE.DataUtils.toHalfFloat(r * scale);
+    data[i + 1] = THREE.DataUtils.toHalfFloat(g * scale);
+    data[i + 2] = THREE.DataUtils.toHalfFloat(b * scale);
+  }
+  texture.needsUpdate = true;
+}
+
+export function PieceViewer({
+  slug,
+  scale,
+  metal,
+  finish,
+}: {
+  slug: string;
+  scale: number;
+  metal: "gold" | "silver";
+  finish: "polished" | "brushed";
+}) {
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
 
@@ -26,17 +57,42 @@ export function PieceViewer({ slug, scale, metal }: { slug: string; scale: numbe
     let disposed = false;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#ffffff");
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 400);
-    camera.position.set(0, 8, 28);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
+    camera.position.set(11, 14, 18);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
     node.appendChild(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
-    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-    const key = new THREE.DirectionalLight(0xffffff, 1.1);
-    key.position.set(6, 10, 8);
+    controls.target.set(0, 0.4, 0);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    let envTarget: THREE.WebGLRenderTarget | null = null;
+    let hdr: THREE.DataTexture | null = null;
+    new HDRLoader().load("/env/studio_small_08_2k.hdr", (texture) => {
+      if (disposed) {
+        texture.dispose();
+        return;
+      }
+      hdr = texture;
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      hdr.colorSpace = THREE.LinearSRGBColorSpace;
+      compressHighlights(hdr);
+      envTarget = pmrem.fromEquirectangular(hdr);
+      scene.environment = envTarget.texture;
+      scene.environmentIntensity = 0.86;
+      scene.environmentRotation.set(0.08, 1.7, 0);
+    });
+
+    const key = new THREE.DirectionalLight(0xfff6ea, 0.55);
+    key.position.set(8, 12, 6);
     scene.add(key);
+    const fill = new THREE.DirectionalLight(0xf4f7ff, 0.22);
+    fill.position.set(-8, 4, -6);
+    scene.add(fill);
 
     const resize = () => {
       const width = node.clientWidth || 1;
@@ -57,16 +113,18 @@ export function PieceViewer({ slug, scale, metal }: { slug: string; scale: numbe
     };
     tick();
 
+    let mesh: THREE.Mesh | null = null;
     fetch(`/api/pieces/${slug}/mesh`)
       .then(async (response) => {
         if (!response.ok) throw new Error("The preview could not be loaded.");
         return decodeMesh(await response.arrayBuffer());
       })
-      .then((mesh) => {
+      .then((data) => {
         if (disposed) return;
-        const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute("position", new THREE.BufferAttribute(mesh.positions, 3));
-        geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+        let geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(data.positions, 3));
+        geometry.setIndex(new THREE.BufferAttribute(data.indices, 1));
+        geometry = mergeVertices(geometry, 1e-4);
         geometry.computeVertexNormals();
         geometry.computeBoundingBox();
         const box = geometry.boundingBox;
@@ -74,15 +132,19 @@ export function PieceViewer({ slug, scale, metal }: { slug: string; scale: numbe
           const center = box.getCenter(new THREE.Vector3());
           geometry.translate(-center.x, -center.y, -center.z);
           const size = box.getSize(new THREE.Vector3()).length() || 1;
-          const fit = 16 / size;
+          const fit = 15 / size;
           geometry.scale(fit * scale, fit * scale, fit * scale);
         }
-        const material = new THREE.MeshStandardMaterial({
-          color: metal === "silver" ? "#d5d8de" : "#d4b06a",
-          metalness: 0.85,
-          roughness: 0.28,
+        const material = new THREE.MeshPhysicalMaterial({
+          color: metal === "silver" ? "#c5c3be" : "#c4923c",
+          metalness: 1,
+          roughness: finish === "brushed" ? 0.27 : 0.08,
+          clearcoat: finish === "polished" ? 0.04 : 0.01,
+          clearcoatRoughness: 0.1,
+          envMapIntensity: 1.05,
         });
-        scene.add(new THREE.Mesh(geometry, material));
+        mesh = new THREE.Mesh(geometry, material);
+        scene.add(mesh);
       })
       .catch((reason: unknown) => {
         if (!disposed) setError(reason instanceof Error ? reason.message : "The preview could not be loaded.");
@@ -93,10 +155,15 @@ export function PieceViewer({ slug, scale, metal }: { slug: string; scale: numbe
       cancelAnimationFrame(frame);
       observer.disconnect();
       controls.dispose();
+      mesh?.geometry.dispose();
+      if (mesh) (mesh.material as THREE.Material).dispose();
+      envTarget?.dispose();
+      hdr?.dispose();
+      pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [slug, scale, metal]);
+  }, [slug, scale, metal, finish]);
 
   return (
     <div className="piece-stage" ref={host}>

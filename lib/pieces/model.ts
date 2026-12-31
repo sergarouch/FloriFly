@@ -47,7 +47,12 @@ export async function previewFromModel(name: string, bytes: Uint8Array): Promise
 
   const occtimportjs = (await import("occt-import-js")).default;
   const occt = await occtimportjs();
-  const result = occt.ReadStepFile(bytes, { linearUnit: "millimeter" }) as {
+  const result = occt.ReadStepFile(bytes, {
+    linearUnit: "millimeter",
+    linearDeflectionType: "absolute_value",
+    linearDeflection: 0.035,
+    angularDeflection: 0.22,
+  }) as {
     success?: boolean;
     meshes?: { attributes?: { position?: { array?: number[] } }; index?: { array?: number[] } }[];
   };

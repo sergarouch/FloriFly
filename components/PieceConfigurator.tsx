@@ -17,6 +17,8 @@ export function PieceConfigurator({ slug, params }: { slug: string; params: Piec
   const size = params.sizes.find((item) => item.id === sizeId) ?? params.sizes[0];
   const metalChoice = params.customizations.find((custom) => custom.id === "metal");
   const metal = metalChoice && values[metalChoice.id] === "silver" ? "silver" : "gold";
+  const finishChoice = params.customizations.find((custom) => custom.id === "finish");
+  const finish = finishChoice && values[finishChoice.id] === "brushed" ? "brushed" : "polished";
   const scale = useMemo(() => {
     const modeled = params.modeledSize.innerDiameterMm;
     const selected = size?.innerDiameterMm;
@@ -26,7 +28,7 @@ export function PieceConfigurator({ slug, params }: { slug: string; params: Piec
 
   return (
     <div className="piece-layout">
-      <PieceViewer slug={slug} scale={scale} metal={metal} />
+      <PieceViewer slug={slug} scale={scale} metal={metal} finish={finish} />
       <aside className="piece-panel">
         <p className="eyebrow">{params.kind}</p>
         <h1>{params.name}</h1>
