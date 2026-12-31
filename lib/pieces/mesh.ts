@@ -35,39 +35,89 @@ function readMesh(buffer: Buffer, offset: number): { mesh: PreviewMesh; next: nu
   return { mesh: { positions, indices }, next: start + posBytes + indexBytes };
 }
 
-export function encodePreviewMesh(mesh: PreviewMesh, stone?: PreviewMesh | null): Buffer {
-  const stoneMesh = stone && stone.positions.length >= 9 ? stone : null;
-  const buffer = Buffer.alloc(8 + meshBytes(mesh) + (stoneMesh ? meshBytes(stoneMesh) : 8));
+export type PreviewGem = { color: number; mesh: PreviewMesh };
+
+export type PreviewModel = PreviewMesh & { gems: PreviewGem[] };
+
+export const DIAMOND_COLOR = 0xf7fbff;
+
+/** Version 3: magic, 3, metal mesh, gem count, then a color and mesh for each gem group. */
+export function encodePreviewMesh(metal: PreviewMesh, gems: PreviewGem[] = []): Buffer {
+  const size = gems.reduce((sum, gem) => sum + 4 + meshBytes(gem.mesh), 12 + meshBytes(metal));
+  const buffer = Buffer.alloc(size);
   buffer.writeUInt32LE(MAGIC, 0);
-  buffer.writeUInt32LE(2, 4);
-  let offset = writeMesh(buffer, 8, mesh);
-  if (stoneMesh) writeMesh(buffer, offset, stoneMesh);
-  else {
-    buffer.writeUInt32LE(0, offset);
-    buffer.writeUInt32LE(0, offset + 4);
+  buffer.writeUInt32LE(3, 4);
+  let offset = writeMesh(buffer, 8, metal);
+  buffer.writeUInt32LE(gems.length, offset);
+  offset += 4;
+  for (const gem of gems) {
+    buffer.writeUInt32LE(gem.color, offset);
+    offset = writeMesh(buffer, offset + 4, gem.mesh);
   }
   return buffer;
 }
 
-export function decodePreviewMesh(bytes: Uint8Array): PreviewMesh & { stone: PreviewMesh | null } {
+/** Also reads version 2 (metal plus one stone mesh) and the original single-mesh format. */
+export function decodePreviewMesh(bytes: Uint8Array): PreviewModel {
   const buffer = Buffer.from(bytes);
   if (buffer.length < 12 || buffer.readUInt32LE(0) !== MAGIC) {
     throw new Error("The preview mesh could not be read.");
   }
-  const marker = buffer.readUInt32LE(4);
-  if (marker !== 2) {
-    const legacy = readMesh(buffer, 4);
-    return { ...legacy.mesh, stone: null };
-  }
+  const version = buffer.readUInt32LE(4);
+  if (version !== 2 && version !== 3) return { ...readMesh(buffer, 4).mesh, gems: [] };
   const metal = readMesh(buffer, 8);
-  if (metal.next + 8 > buffer.length) return { ...metal.mesh, stone: null };
-  const stoneCount = buffer.readUInt32LE(metal.next);
-  if (stoneCount === 0) return { ...metal.mesh, stone: null };
-  const stone = readMesh(buffer, metal.next);
-  return { ...metal.mesh, stone: stone.mesh };
+  const gems: PreviewGem[] = [];
+  if (version === 2) {
+    const stone = readMesh(buffer, metal.next).mesh;
+    if (stone.positions.length > 0) gems.push({ color: DIAMOND_COLOR, mesh: stone });
+    return { ...metal.mesh, gems };
+  }
+  const count = buffer.readUInt32LE(metal.next);
+  let offset = metal.next + 4;
+  for (let i = 0; i < count; i++) {
+    const color = buffer.readUInt32LE(offset);
+    const gem = readMesh(buffer, offset + 4);
+    gems.push({ color, mesh: gem.mesh });
+    offset = gem.next;
+  }
+  return { ...metal.mesh, gems };
 }
 
-export function meshFromOcct(meshes: { attributes?: { position?: { array?: number[] } }; index?: { array?: number[] } }[]): PreviewMesh {
+type OcctMesh = {
+  name?: string;
+  color?: number[];
+  attributes?: { position?: { array?: number[] } };
+  index?: { array?: number[] };
+};
+
+const GEM_NAME = /^(gem|stone|diamond|ruby|sapphire|emerald|pearl|amethyst|topaz|garnet|opal|onyx|turquoise|coral)/i;
+
+function gemColor(mesh: OcctMesh): number {
+  if (!mesh.color || mesh.color.length < 3) return DIAMOND_COLOR;
+  const [r, g, b] = mesh.color.map((value) => {
+    const srgb = value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055;
+    return Math.max(0, Math.min(255, Math.round(srgb * 255)));
+  });
+  return (r << 16) | (g << 8) | b;
+}
+
+/** STEP parts named after a gem become gems, in the color the file gives them. The rest is metal. */
+export function modelFromOcct(meshes: OcctMesh[]): PreviewModel {
+  const metal = meshes.filter((mesh) => !GEM_NAME.test(mesh.name ?? ""));
+  if (metal.length === 0 || metal.length === meshes.length) return { ...meshFromOcct(meshes), gems: [] };
+  const groups = new Map<number, OcctMesh[]>();
+  for (const mesh of meshes) {
+    if (!GEM_NAME.test(mesh.name ?? "")) continue;
+    const color = gemColor(mesh);
+    groups.set(color, [...(groups.get(color) ?? []), mesh]);
+  }
+  return {
+    ...meshFromOcct(metal),
+    gems: [...groups].map(([color, group]) => ({ color, mesh: meshFromOcct(group) })),
+  };
+}
+
+function meshFromOcct(meshes: OcctMesh[]): PreviewMesh {
   const positions: number[] = [];
   const indices: number[] = [];
   for (const mesh of meshes) {

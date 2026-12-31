@@ -1,5 +1,5 @@
 import { sql } from "@/lib/server/db";
-import { encodePreviewMesh, type PreviewMesh } from "./mesh";
+import { encodePreviewMesh, type PreviewModel } from "./mesh";
 import { pieceSlug, sanitizePieceParams, type PieceParams } from "./schema";
 
 export type PieceRecord = {
@@ -76,8 +76,7 @@ export async function insertPiece(input: {
   params: PieceParams;
   modelName: string;
   modelBytes: Uint8Array;
-  mesh: PreviewMesh;
-  stoneMesh?: PreviewMesh | null;
+  mesh: PreviewModel;
 }): Promise<PieceRecord> {
   const id = crypto.randomUUID();
   const slug = await uniqueSlug(input.params.name);
@@ -95,7 +94,7 @@ export async function insertPiece(input: {
       JSON.stringify(input.params),
       input.modelName,
       Buffer.from(input.modelBytes),
-      encodePreviewMesh(input.mesh, input.stoneMesh),
+      encodePreviewMesh(input.mesh, input.mesh.gems),
     ],
   );
   const created = await getPieceBySlug(slug, false);
@@ -106,7 +105,7 @@ export async function insertPiece(input: {
 export async function updatePiece(
   id: string,
   params: PieceParams,
-  model?: { name: string; bytes: Uint8Array; mesh: PreviewMesh; stoneMesh?: PreviewMesh | null },
+  model?: { name: string; bytes: Uint8Array; mesh: PreviewModel },
 ): Promise<PieceRecord | null> {
   const current = await sql<{ id: string }>(`select id from pieces where id = $1`, [id]);
   if (!current[0]) return null;
@@ -127,7 +126,7 @@ export async function updatePiece(
         JSON.stringify(params),
         model.name,
         Buffer.from(model.bytes),
-        encodePreviewMesh(model.mesh, model.stoneMesh),
+        encodePreviewMesh(model.mesh, model.mesh.gems),
       ],
     );
   } else {

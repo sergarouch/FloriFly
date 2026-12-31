@@ -37,6 +37,8 @@ The package is one zip file containing:
 - the model named in that file, usually `model.step`
 - an optional stone model, drawn as a gem on the piece page
 
+In a STEP model, parts whose names start with a gem, such as `ruby-1` or `diamond-2`, are drawn as gems in the color the file gives them. Everything else is drawn as metal. `samples/fluted-trio-ring.zip` is an example, built by `cad/three-bead-ring/build-ring.py`.
+
 `.step`, `.stp`, and `.stl` are accepted. Units are millimeters. The full format is in [`docs/piece-package.md`](docs/piece-package.md), and the same format is shown on the Admin page.
 
 Admin sign-in uses the server settings `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Those values are not stored in this repository. After import, Admin can change the name, kind, description, price, how many are available, whether the piece is shown, modeled size, size list, customizations, and the model file. Admin can also delete a piece. A ring preview scales from the modeled inner diameter to the selected size. A customer buys by emailing the studio from the piece page. The email includes the selected size and options.

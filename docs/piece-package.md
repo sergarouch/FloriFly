@@ -8,6 +8,8 @@ The zip must contain:
 - the model named in `piece.json`, usually `model.step`
 - an optional stone model named by `stone` in `piece.json`. The site draws that file as a gem.
 
+A STEP model can hold its own gems instead. Name those parts after a gem, such as `ruby-1` or `diamond-2`, and give them a color. All other parts are drawn as metal.
+
 `.step`, `.stp`, and `.stl` models are accepted. Units are millimeters.
 
 ## piece.json
