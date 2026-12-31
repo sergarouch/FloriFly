@@ -74,6 +74,22 @@ export function AdminApp() {
     await refresh();
   }
 
+  async function removePiece() {
+    if (!selected) return;
+    if (!window.confirm(`Delete ${selected.params.name}? This removes it from the site.`)) return;
+    setError("");
+    setStatus("");
+    const response = await fetch(`/api/admin/pieces/${selected.id}`, { method: "DELETE" });
+    const data = await response.json() as { error?: string };
+    if (!response.ok) {
+      setError(data.error || "The piece could not be deleted.");
+      return;
+    }
+    setSelected(null);
+    setStatus(`Deleted ${selected.params.name}.`);
+    await refresh();
+  }
+
   async function save() {
     if (!selected) return;
     setError("");
@@ -82,6 +98,8 @@ export function AdminApp() {
     form.set("piece", JSON.stringify(draft));
     const model = (document.getElementById("replace-model") as HTMLInputElement | null)?.files?.[0];
     if (model) form.set("model", model);
+    const stone = (document.getElementById("replace-stone") as HTMLInputElement | null)?.files?.[0];
+    if (stone) form.set("stone", stone);
     const response = await fetch(`/api/admin/pieces/${selected.id}`, { method: "PATCH", body: form });
     const data = await response.json() as { error?: string; piece?: PieceRecord };
     if (!response.ok || !data.piece) {
@@ -126,7 +144,7 @@ export function AdminApp() {
         <p className="hint">Import a zip that contains piece.json and the STEP or STL model named in that file. After import, every field can be edited here.</p>
         <details className="admin-format">
           <summary>Package format for your model</summary>
-          <p className="hint">Ask for one zip with piece.json and model.step. Units are millimeters. kind is ring, necklace, bracelet, or earrings. A customization type is choice, text, or number.</p>
+          <p className="hint">Ask for one zip with piece.json and model.step. Units are millimeters. kind is ring, necklace, bracelet, or earrings. quantity is how many are available. An optional stone file is drawn as a gem. A customization type is choice, text, or number.</p>
           <pre>{`{
   "format": "florifly-piece",
   "version": 1,
@@ -134,6 +152,7 @@ export function AdminApp() {
   "kind": "ring",
   "description": "A plain band with a comfort fit.",
   "priceUsd": 480,
+  "quantity": 3,
   "model": "model.step",
   "units": "mm",
   "modeledSize": { "system": "US", "size": "7", "innerDiameterMm": 17.35 },
@@ -198,7 +217,13 @@ export function AdminApp() {
             <label htmlFor="replace-model">Replace model</label>
             <input id="replace-model" type="file" accept=".step,.stp,.stl" />
           </div>
+          <div className="field">
+            <label htmlFor="replace-stone">Replace stones</label>
+            <input id="replace-stone" type="file" accept=".step,.stp,.stl" />
+            <p className="hint">Optional. Stones are shown as gems. Replacing the metal model without a stone file removes the current stones.</p>
+          </div>
           <button className="btn" type="button" onClick={() => void save()}>Save changes</button>
+          <button className="btn ghost" type="button" onClick={() => void removePiece()}>Delete piece</button>
           <p className="hint"><a href={`/pieces/${selected.slug}`}>View public page</a></p>
         </section>
       ) : null}
@@ -235,6 +260,10 @@ function PieceEditor({ draft, onChange }: { draft: PieceParams; onChange: (next:
       <div className="field">
         <label htmlFor="piece-price">Price (USD)</label>
         <input id="piece-price" type="number" min={0} step={1} value={draft.priceUsd} onChange={(event) => patch((next) => { next.priceUsd = Number(event.target.value); })} />
+      </div>
+      <div className="field">
+        <label htmlFor="piece-quantity">Number available</label>
+        <input id="piece-quantity" type="number" min={0} step={1} value={draft.quantity} onChange={(event) => patch((next) => { next.quantity = Number(event.target.value); })} />
       </div>
       <div className="field">
         <label htmlFor="piece-published">Shown on the site</label>

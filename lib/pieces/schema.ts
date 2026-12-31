@@ -32,6 +32,7 @@ export type PieceParams = {
   description: string;
   priceUsd: number;
   model: string;
+  stone: string;
   units: "mm";
   modeledSize: {
     system: string;
@@ -41,6 +42,7 @@ export type PieceParams = {
   sizes: PieceSize[];
   customizations: PieceCustomization[];
   published: boolean;
+  quantity: number;
 };
 
 const KINDS: PieceKind[] = ["ring", "necklace", "bracelet", "earrings"];
@@ -119,6 +121,7 @@ export function sanitizePieceParams(input: unknown): PieceParams {
     description: multiline(src.description, 2000),
     priceUsd: price === null ? 0 : Math.max(0, Math.round(price * 100) / 100),
     model: text(src.model, 120) || "model.step",
+    stone: text(src.stone, 120),
     units: "mm",
     modeledSize: {
       system: text(modeled.system, 16) || (kind === "ring" ? "US" : ""),
@@ -128,6 +131,7 @@ export function sanitizePieceParams(input: unknown): PieceParams {
     sizes,
     customizations,
     published: src.published !== false,
+    quantity: Math.max(0, Math.min(9999, Math.round(num(src.quantity) ?? 1))),
   };
 }
 
@@ -136,6 +140,7 @@ export function validatePieceParams(params: PieceParams): string | null {
   if (!params.description) return "Add a description.";
   if (params.priceUsd <= 0) return "Set a price above zero.";
   if (params.sizes.length === 0) return "Add at least one size.";
+  if (!Number.isInteger(params.quantity) || params.quantity < 0) return "Set how many of this piece are available.";
   for (const custom of params.customizations) {
     if (custom.type === "choice" && custom.options.length === 0) {
       return `${custom.label} needs at least one choice.`;
@@ -152,6 +157,7 @@ export const RING_PACKAGE_EXAMPLE: PieceParams = {
   description: "A plain band with a comfort fit. Choose the size, metal, and an optional engraving.",
   priceUsd: 480,
   model: "model.step",
+  stone: "",
   units: "mm",
   modeledSize: { system: "US", size: "7", innerDiameterMm: 17.35 },
   sizes: [
@@ -189,4 +195,5 @@ export const RING_PACKAGE_EXAMPLE: PieceParams = {
     },
   ],
   published: true,
+  quantity: 1,
 };

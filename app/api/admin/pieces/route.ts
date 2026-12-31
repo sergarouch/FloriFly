@@ -22,7 +22,10 @@ export async function POST(request: Request) {
     if (pack instanceof File) {
       const imported = readPiecePackage(new Uint8Array(await pack.arrayBuffer()));
       const mesh = await previewFromModel(imported.modelName, imported.modelBytes);
-      const piece = await insertPiece({ ...imported, mesh });
+      const stoneMesh = imported.stoneName && imported.stoneBytes
+        ? await previewFromModel(imported.stoneName, imported.stoneBytes)
+        : null;
+      const piece = await insertPiece({ ...imported, mesh, stoneMesh });
       return NextResponse.json({ piece });
     }
 

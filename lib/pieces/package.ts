@@ -7,6 +7,8 @@ export type ImportedPackage = {
   params: PieceParams;
   modelName: string;
   modelBytes: Uint8Array;
+  stoneName: string | null;
+  stoneBytes: Uint8Array | null;
 };
 
 function baseName(path: string): string {
@@ -38,5 +40,19 @@ export function readPiecePackage(bytes: Uint8Array): ImportedPackage {
     entries.find(([name]) => baseName(name).toLowerCase() === wanted) ??
     entries.find(([name]) => /\.(step|stp|stl)$/i.test(baseName(name)));
   if (!modelEntry) throw new Error("The package is missing the STEP or STL model.");
-  return { params, modelName: baseName(modelEntry[0]), modelBytes: modelEntry[1] };
+  const stoneWanted = params.stone.toLowerCase();
+  const stoneEntry = stoneWanted
+    ? entries.find(([name]) => baseName(name).toLowerCase() === stoneWanted)
+    : undefined;
+  if (stoneWanted && !stoneEntry) throw new Error("The package is missing the stone model.");
+  if (stoneEntry && !/\.(step|stp|stl)$/i.test(baseName(stoneEntry[0]))) {
+    throw new Error("The stone model must be a STEP or STL file.");
+  }
+  return {
+    params,
+    modelName: baseName(modelEntry[0]),
+    modelBytes: modelEntry[1],
+    stoneName: stoneEntry ? baseName(stoneEntry[0]) : null,
+    stoneBytes: stoneEntry ? stoneEntry[1] : null,
+  };
 }

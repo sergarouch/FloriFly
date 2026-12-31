@@ -26,6 +26,7 @@ export default async function PiecesPage() {
               <h3>{piece.params.name}</h3>
               <p>{piece.params.description}</p>
               <strong>${piece.params.priceUsd.toFixed(2)}</strong>
+              <p>{piece.params.quantity > 0 ? `${piece.params.quantity} available` : "Sold out"}</p>
             </Link>
           ))}
         </div>

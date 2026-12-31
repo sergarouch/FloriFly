@@ -77,6 +77,7 @@ export async function insertPiece(input: {
   modelName: string;
   modelBytes: Uint8Array;
   mesh: PreviewMesh;
+  stoneMesh?: PreviewMesh | null;
 }): Promise<PieceRecord> {
   const id = crypto.randomUUID();
   const slug = await uniqueSlug(input.params.name);
@@ -94,7 +95,7 @@ export async function insertPiece(input: {
       JSON.stringify(input.params),
       input.modelName,
       Buffer.from(input.modelBytes),
-      encodePreviewMesh(input.mesh),
+      encodePreviewMesh(input.mesh, input.stoneMesh),
     ],
   );
   const created = await getPieceBySlug(slug, false);
@@ -105,7 +106,7 @@ export async function insertPiece(input: {
 export async function updatePiece(
   id: string,
   params: PieceParams,
-  model?: { name: string; bytes: Uint8Array; mesh: PreviewMesh },
+  model?: { name: string; bytes: Uint8Array; mesh: PreviewMesh; stoneMesh?: PreviewMesh | null },
 ): Promise<PieceRecord | null> {
   const current = await sql<{ id: string }>(`select id from pieces where id = $1`, [id]);
   if (!current[0]) return null;
@@ -126,7 +127,7 @@ export async function updatePiece(
         JSON.stringify(params),
         model.name,
         Buffer.from(model.bytes),
-        encodePreviewMesh(model.mesh),
+        encodePreviewMesh(model.mesh, model.stoneMesh),
       ],
     );
   } else {
@@ -138,4 +139,19 @@ export async function updatePiece(
     );
   }
   return getPieceBySlug(slug, false);
+}
+
+export async function getPieceModel(id: string): Promise<{ name: string; bytes: Uint8Array } | null> {
+  const rows = await sql<{ model_name: string; model_bytes: Uint8Array }>(
+    `select model_name, model_bytes from pieces where id = $1`,
+    [id],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return { name: row.model_name, bytes: row.model_bytes };
+}
+
+export async function deletePiece(id: string): Promise<boolean> {
+  const rows = await sql<{ id: string }>(`delete from pieces where id = $1 returning id`, [id]);
+  return rows.length > 0;
 }

@@ -6,16 +6,45 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-function decodeMesh(buffer: ArrayBuffer): { positions: Float32Array; indices: Uint32Array } {
+type PreviewPart = { positions: Float32Array; indices: Uint32Array };
+
+function readPart(view: DataView, buffer: ArrayBuffer, offset: number): { part: PreviewPart; next: number } {
+  if (offset + 8 > buffer.byteLength) throw new Error("The preview could not be read.");
+  const positionCount = view.getUint32(offset, true);
+  const indexCount = view.getUint32(offset + 4, true);
+  const start = offset + 8;
+  const posBytes = positionCount * 4;
+  const indexBytes = indexCount * 4;
+  if (start + posBytes + indexBytes > buffer.byteLength) throw new Error("The preview could not be read.");
+  const positions = new Float32Array(buffer.slice(start, start + posBytes));
+  const indices = new Uint32Array(buffer.slice(start + posBytes, start + posBytes + indexBytes));
+  return { part: { positions, indices }, next: start + posBytes + indexBytes };
+}
+
+function decodeMesh(buffer: ArrayBuffer): { metal: PreviewPart; stone: PreviewPart | null } {
   const view = new DataView(buffer);
   if (buffer.byteLength < 12 || view.getUint32(0, true) !== 0x464c4d53) {
     throw new Error("The preview could not be read.");
   }
-  const positionCount = view.getUint32(4, true);
-  const indexCount = view.getUint32(8, true);
-  const positions = new Float32Array(buffer, 12, positionCount);
-  const indices = new Uint32Array(buffer.slice(12 + positionCount * 4, 12 + positionCount * 4 + indexCount * 4));
-  return { positions, indices };
+  const marker = view.getUint32(4, true);
+  if (marker !== 2) {
+    const legacy = readPart(view, buffer, 4);
+    return { metal: legacy.part, stone: null };
+  }
+  const metal = readPart(view, buffer, 8);
+  if (metal.next + 8 > buffer.byteLength || view.getUint32(metal.next, true) === 0) {
+    return { metal: metal.part, stone: null };
+  }
+  return { metal: metal.part, stone: readPart(view, buffer, metal.next).part };
+}
+
+function geometryFrom(part: PreviewPart, smooth: boolean) {
+  let geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(part.positions, 3));
+  geometry.setIndex(new THREE.BufferAttribute(part.indices, 1));
+  if (smooth) geometry = mergeVertices(geometry, 1e-4);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 function compressHighlights(texture: THREE.DataTexture) {
@@ -58,7 +87,7 @@ export function PieceViewer({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#ffffff");
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
-    camera.position.set(11, 14, 18);
+    camera.position.set(7, 5, 26);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -115,6 +144,7 @@ export function PieceViewer({
     tick();
 
     let mesh: THREE.Mesh | null = null;
+    let stoneMesh: THREE.Mesh | null = null;
     fetch(`/api/pieces/${slug}/mesh`)
       .then(async (response) => {
         if (!response.ok) throw new Error("The preview could not be loaded.");
@@ -122,20 +152,19 @@ export function PieceViewer({
       })
       .then((data) => {
         if (disposed) return;
-        let geometry = new THREE.BufferGeometry();
-        geometry.setAttribute("position", new THREE.BufferAttribute(data.positions, 3));
-        geometry.setIndex(new THREE.BufferAttribute(data.indices, 1));
-        geometry = mergeVertices(geometry, 1e-4);
-        geometry.computeVertexNormals();
+        const geometry = geometryFrom(data.metal, true);
+        const stoneGeometry = data.stone ? geometryFrom(data.stone, false) : null;
         geometry.computeBoundingBox();
-        const box = geometry.boundingBox;
-        if (box) {
-          const center = box.getCenter(new THREE.Vector3());
-          geometry.translate(-center.x, -center.y, -center.z);
-          const size = box.getSize(new THREE.Vector3()).length() || 1;
-          const fit = 15 / size;
-          geometry.scale(fit * scale, fit * scale, fit * scale);
+        const box = geometry.boundingBox?.clone() ?? new THREE.Box3();
+        if (stoneGeometry) {
+          stoneGeometry.computeBoundingBox();
+          if (stoneGeometry.boundingBox) box.union(stoneGeometry.boundingBox);
         }
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3()).length() || 1;
+        const fit = 15 / size;
+        geometry.translate(-center.x, -center.y, -center.z);
+        geometry.scale(fit * scale, fit * scale, fit * scale);
         const material = new THREE.MeshPhysicalMaterial({
           color: metal === "silver" ? "#c5c3be" : "#c4923c",
           metalness: 1,
@@ -146,6 +175,27 @@ export function PieceViewer({
         });
         mesh = new THREE.Mesh(geometry, material);
         scene.add(mesh);
+        if (stoneGeometry) {
+          stoneGeometry.translate(-center.x, -center.y, -center.z);
+          stoneGeometry.scale(fit * scale, fit * scale, fit * scale);
+          stoneMesh = new THREE.Mesh(
+            stoneGeometry,
+            new THREE.MeshPhysicalMaterial({
+              color: "#f7fbff",
+              metalness: 0,
+              roughness: 0.02,
+              transmission: 1,
+              thickness: 1.4,
+              ior: 2.42,
+              transparent: true,
+              envMapIntensity: 1.15,
+              clearcoat: 1,
+              clearcoatRoughness: 0.04,
+              flatShading: true,
+            }),
+          );
+          scene.add(stoneMesh);
+        }
       })
       .catch((reason: unknown) => {
         if (!disposed) setError(reason instanceof Error ? reason.message : "The preview could not be loaded.");
@@ -158,6 +208,8 @@ export function PieceViewer({
       controls.dispose();
       mesh?.geometry.dispose();
       if (mesh) (mesh.material as THREE.Material).dispose();
+      stoneMesh?.geometry.dispose();
+      if (stoneMesh) (stoneMesh.material as THREE.Material).dispose();
       envTarget?.dispose();
       hdr?.dispose();
       pmrem.dispose();

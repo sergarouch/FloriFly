@@ -4,8 +4,9 @@ Ask the model for one zip file. Import that zip in Admin. You can edit every fie
 
 The zip must contain:
 
-- `piece.json` — name, description, price, sizes, and customizations
+- `piece.json` — name, description, price, how many are available, sizes, and customizations
 - the model named in `piece.json`, usually `model.step`
+- an optional stone model named by `stone` in `piece.json`. The site draws that file as a gem.
 
 `.step`, `.stp`, and `.stl` models are accepted. Units are millimeters.
 
@@ -19,7 +20,9 @@ The zip must contain:
   "kind": "ring",
   "description": "A plain band with a comfort fit.",
   "priceUsd": 480,
+  "quantity": 3,
   "model": "model.step",
+  "stone": "stone.stl",
   "units": "mm",
   "modeledSize": { "system": "US", "size": "7", "innerDiameterMm": 17.35 },
   "sizes": [

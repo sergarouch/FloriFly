@@ -31,10 +31,11 @@ The package is one zip file containing:
 
 - `piece.json`, with the name, description, price, sizes, and customizations
 - the model named in that file, usually `model.step`
+- an optional stone model, drawn as a gem on the piece page
 
 `.step`, `.stp`, and `.stl` are accepted. Units are millimeters. The full format is in [`docs/piece-package.md`](docs/piece-package.md), and the same format is shown on the Admin page.
 
-Admin sign-in uses the server settings `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Those values are not stored in this repository. After import, Admin can change the name, kind, description, price, whether the piece is shown, modeled size, size list, customizations, and the model file. A ring preview scales from the modeled inner diameter to the selected size.
+Admin sign-in uses the server settings `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Those values are not stored in this repository. After import, Admin can change the name, kind, description, price, how many are available, whether the piece is shown, modeled size, size list, customizations, and the model file. Admin can also delete a piece. A ring preview scales from the modeled inner diameter to the selected size. A customer buys by emailing the studio from the piece page. The email includes the selected size and options.
 
 Imported models, preview meshes, and piece fields are stored in Postgres. Uploaded files are not kept on the app server's disk, because that disk is cleared when the server restarts.
 
