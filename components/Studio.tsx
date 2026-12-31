@@ -1,7 +1,7 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useId, useMemo, useState } from "react";
 import { JewelryViewer } from "./JewelryViewer";
 import { SiteHeader } from "./SiteHeader";
 import {
@@ -42,31 +42,42 @@ function Range({
   unit?: string;
   onChange: (value: number) => void;
 }) {
+  const id = useId();
   return (
     <div className="field">
-      <label>
+      <label htmlFor={id}>
         <span>{label}</span>
         <span>
           {value}
           {unit ? ` ${unit}` : ""}
         </span>
       </label>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
     </div>
   );
 }
 
 function Chips<T extends string>({
+  label,
   value,
   options,
   onChange,
 }: {
+  label: string;
   value: T;
   options: { id: T; label: string }[];
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="chips">
+    <div className="chips" role="group" aria-label={label}>
       {options.map((option) => (
         <button key={option.id} type="button" className="chip" aria-pressed={value === option.id} onClick={() => onChange(option.id)}>
           {option.label}
@@ -76,14 +87,16 @@ function Chips<T extends string>({
   );
 }
 
-export function Studio() {
-  const params = useSearchParams();
+export function Studio({ template }: { template?: string }) {
+  const letteringId = useId();
+  const nameId = useId();
+  const emailId = useId();
+  const notesId = useId();
   const initial = useMemo(() => {
-    const template = params.get("template");
     const found = template ? templateById(template) : undefined;
     if (found?.kind === "necklace") return found.design;
     return defaultDesign("necklace");
-  }, [params]);
+  }, [template]);
 
   const [design, setDesign] = useState<Design>(initial);
   const [built, setBuilt] = useState<BuiltPiece | null>(null);
@@ -114,11 +127,7 @@ export function Studio() {
       });
       const data = (await response.json()) as { id?: string; error?: string; emailed?: boolean };
       if (!response.ok) throw new Error(data.error || "The design could not be sent.");
-      setStatus(
-        data.emailed
-          ? `Design ${data.id} is with the studio.`
-          : `Design ${data.id} is saved. Timing will follow once the studio inbox is connected.`,
-      );
+      setStatus(`Thanks, design ${data.id} is with the studio. We'll reply by email with timing.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "The design could not be sent.");
     } finally {
@@ -145,30 +154,41 @@ export function Studio() {
               {built ? `About ${built.weightG.toFixed(2)} g before the chain. ` : ""}
               Sterling silver or 14k gold, made in Bergen County.
             </p>
+            {built?.notes.map((note, index) => (
+              <p key={`${note.level}-${index}`} className={note.level === "warn" ? "note warn" : "note"}>
+                {note.text}
+              </p>
+            ))}
           </div>
 
           <div className="panel-block">
-            <div className="chips">
-              {NECKLACE_TEMPLATES.map((template) => (
-                <button key={template.id} type="button" className="chip" onClick={() => setDesign(template.design)}>
-                  {template.name}
+            <div className="chips" role="group" aria-label="Templates">
+              {NECKLACE_TEMPLATES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="chip"
+                  aria-pressed={JSON.stringify(design) === JSON.stringify(item.design)}
+                  onClick={() => setDesign(item.design)}
+                >
+                  {item.name}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="panel-block">
-            <Chips value={necklace.style} options={NECKLACE_STYLES} onChange={(style) => update((d) => { d.necklace.style = style; })} />
-            <Chips value={design.metal} options={METALS} onChange={(metal) => update((d) => { d.metal = metal; })} />
-            <Chips value={design.finish} options={FINISHES} onChange={(finish) => update((d) => { d.finish = finish; })} />
-            <Chips value={necklace.chain} options={CHAINS} onChange={(chain) => update((d) => { d.necklace.chain = chain; })} />
+            <Chips label="Style" value={necklace.style} options={NECKLACE_STYLES} onChange={(style) => update((d) => { d.necklace.style = style; })} />
+            <Chips label="Metal" value={design.metal} options={METALS} onChange={(metal) => update((d) => { d.metal = metal; })} />
+            <Chips label="Finish" value={design.finish} options={FINISHES} onChange={(finish) => update((d) => { d.finish = finish; })} />
+            <Chips label="Chain" value={necklace.chain} options={CHAINS} onChange={(chain) => update((d) => { d.necklace.chain = chain; })} />
             <Range label="Length" value={necklace.lengthIn} min={LIMITS.lengthIn[0]} max={LIMITS.lengthIn[1]} step={1} unit="in" onChange={(v) => update((d) => { d.necklace.lengthIn = v; })} />
             <Range label="Chain width" value={necklace.chainMm} min={LIMITS.chainMm[0]} max={LIMITS.chainMm[1]} step={0.1} unit="mm" onChange={(v) => update((d) => { d.necklace.chainMm = v; })} />
           </div>
 
           {showPendant && (
             <div className="panel-block">
-              <Chips value={necklace.pendant} options={PENDANTS} onChange={(pendant) => update((d) => { d.necklace.pendant = pendant; })} />
+              <Chips label="Shape" value={necklace.pendant} options={PENDANTS} onChange={(pendant) => update((d) => { d.necklace.pendant = pendant; })} />
               <Range label="Width" value={necklace.pendantW} min={LIMITS.pendantW[0]} max={LIMITS.pendantW[1]} step={0.5} unit="mm" onChange={(v) => update((d) => { d.necklace.pendantW = v; })} />
               <Range label="Height" value={necklace.pendantH} min={LIMITS.pendantH[0]} max={LIMITS.pendantH[1]} step={0.5} unit="mm" onChange={(v) => update((d) => { d.necklace.pendantH = v; })} />
               <Range label="Thickness" value={necklace.pendantT} min={LIMITS.pendantT[0]} max={LIMITS.pendantT[1]} step={0.1} unit="mm" onChange={(v) => update((d) => { d.necklace.pendantT = v; })} />
@@ -177,38 +197,51 @@ export function Studio() {
 
           {showStone && (
             <div className="panel-block">
-              <Chips value={necklace.stone} options={STONES} onChange={(stone) => update((d) => { d.necklace.stone = stone; })} />
-              <Chips value={necklace.cut} options={CUTS} onChange={(cut) => update((d) => { d.necklace.cut = cut; })} />
+              <Chips label="Stone" value={necklace.stone} options={STONES} onChange={(stone) => update((d) => { d.necklace.stone = stone; })} />
+              <Chips label="Cut" value={necklace.cut} options={CUTS} onChange={(cut) => update((d) => { d.necklace.cut = cut; })} />
               <Range label="Stone" value={necklace.stoneMm} min={LIMITS.stoneMm[0]} max={8} step={0.1} unit="mm" onChange={(v) => update((d) => { d.necklace.stoneMm = v; })} />
-              <Chips value={necklace.setting} options={SETTINGS} onChange={(setting) => update((d) => { d.necklace.setting = setting; })} />
+              <Chips label="Setting" value={necklace.setting} options={SETTINGS} onChange={(setting) => update((d) => { d.necklace.setting = setting; })} />
             </div>
           )}
 
           <div className="panel-block">
             <div className="field">
-              <label>Lettering</label>
-              <input type="text" maxLength={LIMITS.engraving} value={necklace.engraving} onChange={(e) => update((d) => { d.necklace.engraving = e.target.value; })} />
+              <label htmlFor={letteringId}>Lettering</label>
+              <input
+                id={letteringId}
+                type="text"
+                maxLength={LIMITS.engraving}
+                value={necklace.engraving}
+                onChange={(e) => update((d) => { d.necklace.engraving = e.target.value; })}
+              />
             </div>
-            <Chips value={necklace.font} options={FONTS} onChange={(font) => update((d) => { d.necklace.font = font; })} />
+            <Chips label="Font" value={necklace.font} options={FONTS} onChange={(font) => update((d) => { d.necklace.font = font; })} />
           </div>
 
           <form className="panel-block" onSubmit={submit}>
             <div className="field">
-              <label>Name</label>
-              <input type="text" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+              <label htmlFor={nameId}>Name</label>
+              <input id={nameId} type="text" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="field">
-              <label>Email</label>
-              <input type="email" required maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} />
+              <label htmlFor={emailId}>Email</label>
+              <input id={emailId} type="email" required maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div className="field">
-              <label>Notes</label>
-              <textarea rows={2} maxLength={600} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <label htmlFor={notesId}>Notes</label>
+              <textarea id={notesId} rows={2} maxLength={600} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>
             <button className="btn" type="submit" disabled={sending}>
               {sending ? "Sending…" : "Send this necklace"}
             </button>
-            {status && <p className="hint">{status}</p>}
+            <p className="hint">
+              By sending, you agree to our <Link href="/privacy">privacy policy</Link>.
+            </p>
+            {status && (
+              <p className="hint" role="status" aria-live="polite">
+                {status}
+              </p>
+            )}
           </form>
         </aside>
       </div>

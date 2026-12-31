@@ -69,13 +69,14 @@ function Model({
   design,
   cube,
   onBuilt,
+  onError,
 }: {
   design: Design;
   cube: THREE.CubeTexture;
   onBuilt?: (built: BuiltPiece) => void;
+  onError?: (message: string) => void;
 }) {
   const [built, setBuilt] = useState<BuiltPiece | null>(null);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     let live = true;
@@ -84,19 +85,18 @@ function Model({
         .then((result) => {
           if (!live) return;
           setBuilt(result);
-          setError("");
           onBuilt?.(result);
         })
         .catch((err: unknown) => {
           if (!live) return;
-          setError(err instanceof Error ? err.message : "The model could not be built.");
+          onError?.(err instanceof Error ? err.message : "The model could not be built.");
         });
     }, 40);
     return () => {
       live = false;
       window.clearTimeout(handle);
     };
-  }, [design, onBuilt]);
+  }, [design, onBuilt, onError]);
 
   const geometry = useMemo(() => {
     if (!built) return null;
@@ -110,7 +110,7 @@ function Model({
 
   const material = useMemo(() => metalMaterial(design), [design]);
 
-  if (error || !geometry || !built) return null;
+  if (!geometry || !built) return null;
 
   return (
     <group scale={0.34} position={[0, -0.2, 0]} rotation={[0.02, 0.06, 0]}>
@@ -131,9 +131,12 @@ export function JewelryViewer({
   autoRotate?: boolean;
 }) {
   const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
   const [maps, setMaps] = useState<{ cube: THREE.CubeTexture; pmrem: THREE.Texture } | null>(null);
   useEffect(() => setReady(true), []);
+  useEffect(() => setError(""), [design]);
   if (!ready) return <div className="viewer-fallback">Preparing the necklace…</div>;
+  if (error) return <div className="viewer-fallback">{error}</div>;
   return (
     <Canvas
       camera={{ position: [0, 0.4, 24], fov: 32 }}
@@ -146,7 +149,7 @@ export function JewelryViewer({
       <directionalLight position={[-3.2, 6.4, 4.4]} intensity={0.95} castShadow shadow-mapSize={[1024, 1024]} />
       <directionalLight position={[4.2, 1.4, 3.4]} intensity={0.18} />
       <StudioEnvironment onReady={setMaps} />
-      {maps && <Model design={design} cube={maps.cube} onBuilt={onBuilt} />}
+      {maps && <Model design={design} cube={maps.cube} onBuilt={onBuilt} onError={setError} />}
       <ContactShadows opacity={0.18} scale={20} blur={2.4} far={9} position={[0, -5.1, 0]} />
       <OrbitControls enablePan={false} autoRotate={autoRotate} autoRotateSpeed={0.4} minDistance={14} maxDistance={42} target={[0, -0.15, 0]} />
     </Canvas>
