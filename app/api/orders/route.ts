@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { buildPiece } from "@/lib/engine/build";
 import { sanitizeDesign } from "@/lib/engine/sanitize";
@@ -7,19 +8,7 @@ import { sendDesignEmail } from "@/lib/server/mail";
 
 export const runtime = "nodejs";
 
-const hits = new Map<string, number[]>();
-
-function limited(key: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < 60 * 60 * 1000);
-  if (recent.length >= 6) {
-    hits.set(key, recent);
-    return true;
-  }
-  recent.push(now);
-  hits.set(key, recent);
-  return false;
-}
+const MAX_BODY_BYTES = 64 * 1024;
 
 function clean(value: unknown, max: number): string {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
@@ -38,20 +27,40 @@ function saveError() {
   return NextResponse.json({ error: "The design could not be saved." }, { status: 500 });
 }
 
+function tooLarge() {
+  return NextResponse.json({ error: "This request is too large." }, { status: 413 });
+}
+
+function clientIpHash(request: Request): string {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  return createHash("sha256").update(ip).digest("hex");
+}
+
+async function readBody(request: Request): Promise<{ ok: true; body: unknown } | { ok: false; response: NextResponse }> {
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return { ok: false, response: tooLarge() };
+
+  let raw: string;
+  try {
+    raw = await request.text();
+  } catch {
+    return { ok: false, response: NextResponse.json({ error: "The design could not be read." }, { status: 400 }) };
+  }
+  if (Buffer.byteLength(raw, "utf8") > MAX_BODY_BYTES) return { ok: false, response: tooLarge() };
+
+  try {
+    return { ok: true, body: JSON.parse(raw) as unknown };
+  } catch {
+    return { ok: false, response: NextResponse.json({ error: "The design could not be read." }, { status: 400 }) };
+  }
+}
+
 export async function POST(request: Request) {
   try {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-    if (limited(ip)) {
-      return NextResponse.json({ error: "Please wait before sending another design." }, { status: 429 });
-    }
+    const parsed = await readBody(request);
+    if (!parsed.ok) return parsed.response;
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json({ error: "The design could not be read." }, { status: 400 });
-    }
-    const src = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+    const src = parsed.body && typeof parsed.body === "object" ? (parsed.body as Record<string, unknown>) : {};
     const name = clean(src.name, 80);
     const email = clean(src.email, 120).toLowerCase();
     const phone = clean(src.phone, 40);
@@ -65,6 +74,23 @@ export async function POST(request: Request) {
     if (design.kind !== "necklace") {
       return NextResponse.json({ error: "Florifly is making necklaces only." }, { status: 400 });
     }
+
+    const ipHash = clientIpHash(request);
+    const recent = await sql<{ n: number }>(
+      `select count(*)::int as n from orders
+        where client_ip_hash = $1 and created_at > now() - interval '10 minutes'`,
+      [ipHash],
+    );
+    if ((recent[0]?.n ?? 0) >= 5) {
+      return NextResponse.json({ error: "Please wait before sending another design." }, { status: 429 });
+    }
+    const hourly = await sql<{ n: number }>(
+      `select count(*)::int as n from orders where created_at > now() - interval '1 hour'`,
+    );
+    if ((hourly[0]?.n ?? 0) >= 200) {
+      return NextResponse.json({ error: "Please wait before sending another design." }, { status: 429 });
+    }
+
     let built;
     try {
       built = await buildPiece(design);
@@ -85,8 +111,8 @@ export async function POST(request: Request) {
       try {
         const rows = await sql<{ id: string }>(
           `insert into orders
-            (id, customer_name, customer_email, customer_phone, notes, piece, metal, design, volume_mm3, weight_g, stl, email_status, email_error)
-           values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13)
+            (id, customer_name, customer_email, customer_phone, notes, piece, metal, design, volume_mm3, weight_g, stl, email_status, email_error, client_ip_hash)
+           values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13,$14)
            on conflict (id) do nothing
            returning id`,
           [
@@ -103,6 +129,7 @@ export async function POST(request: Request) {
             Buffer.from(stl),
             "pending",
             null,
+            ipHash,
           ],
         );
         if (rows[0]?.id) {
