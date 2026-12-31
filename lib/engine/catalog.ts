@@ -184,6 +184,7 @@ export function defaultDesign(kind: PieceKind = "ring"): Design {
       setting: "bezel",
       engraving: "",
       font: "script",
+      hollowBack: false,
     },
     bracelet: {
       style: "bangle",

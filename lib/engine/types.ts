@@ -51,6 +51,7 @@ export type Design = {
     setting: SettingStyle;
     engraving: string;
     font: EngraveFont;
+    hollowBack: boolean;
   };
   bracelet: {
     style: BraceletStyle;
