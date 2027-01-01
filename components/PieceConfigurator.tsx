@@ -1,22 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useCart } from "./CartProvider";
+import { lineKey } from "@/lib/shop/cart";
 import { PieceViewer } from "./PieceViewer";
 import type { PieceParams } from "@/lib/pieces/schema";
 
-function buyHref(params: PieceParams, size: string, values: Record<string, string>) {
-  const lines = [
-    `I would like to buy ${params.name}.`,
-    `Price: $${params.priceUsd.toFixed(2)}`,
-    size ? `Size: ${size}` : "",
-    ...params.customizations.map((custom) => `${custom.label}: ${values[custom.id] || "—"}`),
-  ].filter(Boolean);
-  const subject = encodeURIComponent(`Florifly order: ${params.name}`);
-  const body = encodeURIComponent(lines.join("\n"));
-  return `mailto:sergarouch@gmail.com?subject=${subject}&body=${body}`;
-}
-
 export function PieceConfigurator({ slug, params }: { slug: string; params: PieceParams }) {
+  const cart = useCart();
+  const [added, setAdded] = useState(false);
   const [sizeId, setSizeId] = useState(params.sizes[0]?.id ?? "");
   const [values, setValues] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
@@ -37,6 +30,26 @@ export function PieceConfigurator({ slug, params }: { slug: string; params: Piec
     if (!modeled || !selected) return 1;
     return selected / modeled;
   }, [params.modeledSize.innerDiameterMm, size?.innerDiameterMm]);
+
+  function addToCart() {
+    const optionLabels = params.customizations.map((custom) => {
+      const value = values[custom.id] ?? "";
+      const label = custom.type === "choice" ? custom.options.find((option) => option.id === value)?.label ?? value : value;
+      return label ? `${custom.label}: ${label}` : "";
+    }).filter(Boolean);
+    cart.add({
+      key: lineKey(slug, size?.id ?? "", values),
+      slug,
+      name: params.name,
+      priceUsd: params.priceUsd,
+      sizeId: size?.id ?? "",
+      sizeLabel: size?.label ?? "",
+      options: values,
+      optionLabels,
+      maxQuantity: params.quantity,
+    });
+    setAdded(true);
+  }
 
   return (
     <div className="piece-layout">
@@ -97,10 +110,17 @@ export function PieceConfigurator({ slug, params }: { slug: string; params: Piec
           </div>
         ))}
 
-        <a className="btn" href={buyHref(params, size?.label ?? "", values)}>
-          {params.quantity > 0 ? "Contact to buy" : "Contact about this piece"}
-        </a>
-        <p className="hint">Buying is by email. The studio confirms the piece, size, and options with you.</p>
+        <button className="btn" type="button" disabled={params.quantity <= 0} onClick={addToCart}>
+          {params.quantity > 0 ? "Add to cart" : "Sold out"}
+        </button>
+        {added ? (
+          <p className="hint" role="status">
+            Added to your cart. <Link href="/cart">View cart</Link>
+          </p>
+        ) : null}
+        <p className="hint">
+          Questions about this piece? <a href="mailto:sergarouch@gmail.com">Email the studio</a>.
+        </p>
       </aside>
     </div>
   );

@@ -1,17 +1,19 @@
 # Florifly
 
-Florifly is a custom jewelry studio site for Bergen County, New Jersey. Pieces are made in sterling silver or 14k gold. The public site is a necklace design studio: a customer shapes a necklace in 3D, then sends the design to the studio. Finished-design orders are saved and emailed to the studio inbox for printing.
+Florifly is a custom jewelry studio site for Bergen County, New Jersey. Pieces are made in sterling silver or 14k gold. The public site is a shop: visitors browse the pieces the studio posts, add them to a cart, and place a demo order. Demo orders are saved and emailed to the studio inbox, and no payment is taken.
 
-The site is a Next.js app. It is published as a private Grok Build app, so a visitor has to sign in to Grok Build before any page or API route is served. It has its own Postgres database. The host sets `DATABASE_URL` for the build and the running app.
+The site is a Next.js app. It is published as a public Grok Build app. It has its own Postgres database. The host sets `DATABASE_URL` for the build and the running app.
 
 ## What the site does
 
-- **Studio** (`/`): design a necklace in the browser. Choose a template or set the style, metal, finish, chain, length, pendant shape, size, thickness, stone, and lettering. The viewer shows the piece on a white background. Drag to turn and scroll to zoom. The weight shown is the pendant, bail, and setting, before the chain.
-- **Pieces** (`/pieces`): browse pieces imported by the studio. Each piece has a name, description, price, sizes, and custom options, plus a 3D preview.
+- **Home** (`/`): the pieces for sale. The necklace design studio is no longer linked from the site; its code is still in `components/Studio.tsx`.
+- **Studio** (not linked): design a necklace in the browser. Choose a template or set the style, metal, finish, chain, length, pendant shape, size, thickness, stone, and lettering. The viewer shows the piece on a white background. Drag to turn and scroll to zoom. The weight shown is the pendant, bail, and setting, before the chain.
+- **Piece pages** (`/pieces/<name>`): each piece has a name, description, price, sizes, and custom options, plus a 3D preview and an Add to cart button. `/pieces` redirects home.
+- **Cart** (`/cart`): the cart is kept in the browser. Placing a demo order posts it to `/api/shop-orders`, which prices every line again from the published piece, checks sizes, options, and how many are available, saves the order in `shop_orders`, and emails the studio.
 - **Admin** (`/admin`): the studio signs in, imports a piece package, and edits every field on the site.
 - **Contact** and **Privacy**: studio contact details, and how a submitted design is used.
 
-`/design` redirects to the studio.
+`/design` redirects home.
 
 ## Necklace studio
 
@@ -41,7 +43,7 @@ In a STEP model, parts whose names start with a gem, such as `ruby-1` or `diamon
 
 `.step`, `.stp`, and `.stl` are accepted. Units are millimeters. The full format is in [`docs/piece-package.md`](docs/piece-package.md), and the same format is shown on the Admin page.
 
-Admin sign-in uses the server settings `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Those values are not stored in this repository. After import, Admin can change the name, kind, description, price, how many are available, whether the piece is shown, modeled size, size list, customizations, and the model file. Admin can also delete a piece. A ring preview scales from the modeled inner diameter to the selected size. A customer buys by emailing the studio from the piece page. The email includes the selected size and options.
+Admin sign-in uses the server settings `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Those values are not stored in this repository. After import, Admin can change the name, kind, description, price, how many are available, whether the piece is shown, modeled size, size list, customizations, and the model file. Admin can also delete a piece. A ring preview scales from the modeled inner diameter to the selected size. A customer adds the piece to the cart with the chosen size and options.
 
 Imported models, preview meshes, and piece fields are stored in Postgres. Uploaded files are not kept on the app server's disk, because that disk is cleared when the server restarts.
 
