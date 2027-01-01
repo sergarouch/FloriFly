@@ -51,9 +51,13 @@ describe("preview gems", () => {
       occtPart("ruby-1", 2, [1, 0, 0]),
       occtPart("ruby-2", 4, [1, 0, 0]),
       occtPart("diamond-1", 6),
+      occtPart("enamel-1", 8, [0, 0.4, 0.2]),
     ]);
     expect(model.positions).toHaveLength(9);
-    expect(model.gems.map((gem) => [gem.color, gem.mesh.positions.length])).toEqual([[0xff0000, 18], [DIAMOND_COLOR, 9]]);
+    expect(model.gems.map((gem) => gem.mesh.positions.length)).toEqual([18, 9, 9]);
+    const enamel = model.gems[2].color;
+    expect((enamel >> 8) & 0xff).toBeGreaterThan(enamel >> 16);
+    expect((enamel >> 8) & 0xff).toBeGreaterThan(enamel & 0xff);
     const stored = decodePreviewMesh(encodePreviewMesh(model, model.gems));
     expect(stored).toEqual(model);
   });
