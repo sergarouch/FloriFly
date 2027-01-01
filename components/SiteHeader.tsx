@@ -11,7 +11,6 @@ export function SiteHeader() {
       <BrandLogo />
       <nav className="nav">
         <Link href="/">Pieces</Link>
-        <Link href="/contact">Contact</Link>
         <Link href="/admin">Admin</Link>
         <Link href="/cart" className="cart-link">
           Cart{count > 0 ? ` (${count})` : ""}
