@@ -13,6 +13,10 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
+function logMailFailure(id: string, status: string | number, body: string): void {
+  console.error(`mail failed id=${id} status=${status} body=${body.slice(0, 180)}`);
+}
+
 export async function sendDesignEmail(input: {
   id: string;
   name: string;
@@ -24,7 +28,10 @@ export async function sendDesignEmail(input: {
   stl: Uint8Array;
 }): Promise<MailResult> {
   const key = process.env.RESEND_API_KEY?.trim() ?? "";
-  if (!key) return { sent: false, error: "RESEND_API_KEY is not set" };
+  if (!key) {
+    logMailFailure(input.id, "unset", "RESEND_API_KEY is not set");
+    return { sent: false, error: "RESEND_API_KEY is not set" };
+  }
 
   const rows = designSpecs(input.design)
     .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#7a5a66">${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`)
@@ -69,6 +76,7 @@ export async function sendDesignEmail(input: {
 
   if (!response.ok) {
     const text = await response.text();
+    logMailFailure(input.id, response.status, text);
     return { sent: false, error: `Email service returned ${response.status}: ${text.slice(0, 180)}` };
   }
   return { sent: true };
@@ -83,7 +91,10 @@ export async function sendShopOrderEmail(input: {
   totalUsd: number;
 }): Promise<MailResult> {
   const key = process.env.RESEND_API_KEY?.trim() ?? "";
-  if (!key) return { sent: false, error: "RESEND_API_KEY is not set" };
+  if (!key) {
+    logMailFailure(input.id, "unset", "RESEND_API_KEY is not set");
+    return { sent: false, error: "RESEND_API_KEY is not set" };
+  }
 
   const rows = input.items
     .map((item) => {
@@ -101,17 +112,28 @@ export async function sendShopOrderEmail(input: {
       ${input.notes ? `<p>Notes: ${escapeHtml(input.notes)}</p>` : ""}
     </div>`;
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      from: process.env.RESEND_FROM?.trim() || "Florifly <onboarding@resend.dev>",
-      to: [STUDIO_INBOX],
-      reply_to: input.email,
-      subject: `Florifly demo order ${input.id}`,
-      html,
-    }),
-  });
-  if (!response.ok) return { sent: false, error: `Email service answered ${response.status}` };
+  let response: Response;
+  try {
+    response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM?.trim() || "Florifly <onboarding@resend.dev>",
+        to: [STUDIO_INBOX],
+        reply_to: input.email,
+        subject: `Florifly demo order ${input.id}`,
+        html,
+      }),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "not sent";
+    logMailFailure(input.id, "network", message);
+    return { sent: false, error: message };
+  }
+  if (!response.ok) {
+    const text = await response.text();
+    logMailFailure(input.id, response.status, text);
+    return { sent: false, error: `Email service returned ${response.status}: ${text.slice(0, 180)}` };
+  }
   return { sent: true };
 }
