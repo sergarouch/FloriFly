@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { RING_PACKAGE_EXAMPLE, type PieceCustomization, type PieceParams, type PieceRecordLike } from "@/lib/pieces/admin-types";
 
@@ -139,7 +140,10 @@ export function AdminApp() {
       <section className="admin-card">
         <div className="admin-head">
           <h1>Pieces</h1>
-          <button className="btn ghost" type="button" onClick={() => void logout()}>Sign out</button>
+          <div className="admin-head">
+            <Link href="/admin/orders">Orders</Link>
+            <button className="btn ghost" type="button" onClick={() => void logout()}>Sign out</button>
+          </div>
         </div>
         <p className="hint">Import a zip that contains piece.json and the STEP or STL model named in that file. After import, every field can be edited here.</p>
         <details className="admin-format">

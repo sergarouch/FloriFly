@@ -285,6 +285,9 @@ h1 { font-size: clamp(56px, 8vw, 96px); line-height: 0.92; }
 }
 .admin-card h1, .admin-card h2 { font-size: 40px; }
 .admin-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.admin-table-wrap { overflow: auto; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin-table th, .admin-table td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; }
 .admin-list { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .admin-row, .admin-custom { display: grid; grid-template-columns: 1fr 140px auto; gap: 8px; margin: 8px 0; }
 .admin-custom { grid-template-columns: 1fr; padding: 10px; border: 1px solid var(--line); border-radius: 16px; }
