@@ -1,22 +1,23 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { CartProvider } from "@/components/CartProvider";
 
 export const metadata: Metadata = {
-  title: "Florifly — Custom necklaces, designed in 3D",
+  title: "Florifly — Jewelry made in Bergen County",
   description:
-    "Design a custom necklace in 3D. Florifly is a necklace studio in Bergen County, New Jersey.",
+    "Rings and jewelry made in Bergen County, New Jersey. Browse the pieces and order online.",
   icons: { icon: "/favicon.png" },
   openGraph: {
-    title: "Florifly — Custom necklaces, designed in 3D",
+    title: "Florifly — Jewelry made in Bergen County",
     description:
-      "Design a custom necklace in 3D. Florifly is a necklace studio in Bergen County, New Jersey.",
+      "Rings and jewelry made in Bergen County, New Jersey. Browse the pieces and order online.",
     images: ["/logo.png"],
   },
   twitter: {
     card: "summary",
-    title: "Florifly — Custom necklaces, designed in 3D",
+    title: "Florifly — Jewelry made in Bergen County",
     description:
-      "Design a custom necklace in 3D. Florifly is a necklace studio in Bergen County, New Jersey.",
+      "Rings and jewelry made in Bergen County, New Jersey. Browse the pieces and order online.",
     images: ["/logo.png"],
   },
 };
@@ -24,7 +25,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <CartProvider>{children}</CartProvider>
+      </body>
     </html>
   );
 }

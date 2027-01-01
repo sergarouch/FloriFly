@@ -73,3 +73,45 @@ export async function sendDesignEmail(input: {
   }
   return { sent: true };
 }
+
+export async function sendShopOrderEmail(input: {
+  id: string;
+  name: string;
+  email: string;
+  notes: string;
+  items: { name: string; size: string; options: string[]; quantity: number; priceUsd: number }[];
+  totalUsd: number;
+}): Promise<MailResult> {
+  const key = process.env.RESEND_API_KEY?.trim() ?? "";
+  if (!key) return { sent: false, error: "RESEND_API_KEY is not set" };
+
+  const rows = input.items
+    .map((item) => {
+      const detail = [item.size ? `Size ${item.size}` : "", ...item.options].filter(Boolean).join(", ");
+      return `<tr><td style="padding:4px 12px 4px 0">${item.quantity} × ${escapeHtml(item.name)}</td><td style="padding:4px 12px 4px 0;color:#7a5a66">${escapeHtml(detail)}</td><td>$${(item.priceUsd * item.quantity).toFixed(2)}</td></tr>`;
+    })
+    .join("");
+  const html = `
+    <div style="font-family:Georgia,serif;color:#3a2430">
+      <h1 style="font-weight:400">Florifly demo order ${escapeHtml(input.id)}</h1>
+      <p>${escapeHtml(input.name)} placed a demo order. No payment was taken.</p>
+      <p>Reply to <a href="mailto:${escapeHtml(input.email)}">${escapeHtml(input.email)}</a></p>
+      <table>${rows}</table>
+      <p><strong>Total: $${input.totalUsd.toFixed(2)}</strong></p>
+      ${input.notes ? `<p>Notes: ${escapeHtml(input.notes)}</p>` : ""}
+    </div>`;
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from: process.env.RESEND_FROM?.trim() || "Florifly <onboarding@resend.dev>",
+      to: [STUDIO_INBOX],
+      reply_to: input.email,
+      subject: `Florifly demo order ${input.id}`,
+      html,
+    }),
+  });
+  if (!response.ok) return { sent: false, error: `Email service answered ${response.status}` };
+  return { sent: true };
+}
