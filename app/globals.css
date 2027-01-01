@@ -3,6 +3,7 @@
 @import "@fontsource-variable/hanken-grotesk/wght.css";
 
 :root {
+  color-scheme: light only;
   --blush: #fff6f8;
   --petal: #f8d5e0;
   --rose: #e7a0b6;
