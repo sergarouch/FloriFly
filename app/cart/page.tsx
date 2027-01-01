@@ -11,7 +11,7 @@ export default function CartPage() {
   return (
     <>
       <SiteHeader />
-      <main className="section">
+      <main className="section cart-page">
         <CartView />
       </main>
       <SiteFooter />
