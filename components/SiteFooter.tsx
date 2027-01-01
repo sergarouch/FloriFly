@@ -3,10 +3,10 @@ import Link from "next/link";
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <div>Florifly necklaces · Bergen County, New Jersey</div>
       <div>
-        <Link href="/contact">Contact</Link>
-        {" · "}
+        <a href="mailto:sergarouch@gmail.com">sergarouch@gmail.com</a>
+      </div>
+      <div>
         <Link href="/privacy">Privacy</Link>
       </div>
     </footer>
