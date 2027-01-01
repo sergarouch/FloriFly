@@ -90,7 +90,7 @@ type OcctMesh = {
   index?: { array?: number[] };
 };
 
-const GEM_NAME = /^(gem|stone|diamond|ruby|sapphire|emerald|pearl|amethyst|topaz|garnet|opal|onyx|turquoise|coral)/i;
+const GEM_NAME = /^(gem|stone|diamond|ruby|sapphire|emerald|pearl|amethyst|topaz|garnet|opal|onyx|turquoise|coral|enamel)/i;
 
 function gemColor(mesh: OcctMesh): number {
   if (!mesh.color || mesh.color.length < 3) return DIAMOND_COLOR;

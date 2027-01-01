@@ -1,0 +1,62 @@
+{
+  "format": "florifly-piece",
+  "version": 1,
+  "name": "Mahwah Panel Ring",
+  "kind": "ring",
+  "description": "A wide band with a green enamel panel set into the top. Modeled at US size 7. Choose the size and metal.",
+  "priceUsd": 720,
+  "quantity": 1,
+  "published": true,
+  "model": "model.step",
+  "units": "mm",
+  "modeledSize": {
+    "system": "US",
+    "size": "7",
+    "innerDiameterMm": 17.35
+  },
+  "sizes": [
+    {
+      "id": "5",
+      "label": "5",
+      "innerDiameterMm": 15.7
+    },
+    {
+      "id": "6",
+      "label": "6",
+      "innerDiameterMm": 16.51
+    },
+    {
+      "id": "7",
+      "label": "7",
+      "innerDiameterMm": 17.35
+    },
+    {
+      "id": "8",
+      "label": "8",
+      "innerDiameterMm": 18.19
+    },
+    {
+      "id": "9",
+      "label": "9",
+      "innerDiameterMm": 18.95
+    }
+  ],
+  "customizations": [
+    {
+      "id": "metal",
+      "label": "Metal",
+      "type": "choice",
+      "default": "gold",
+      "options": [
+        {
+          "id": "gold",
+          "label": "14k gold"
+        },
+        {
+          "id": "silver",
+          "label": "Sterling silver"
+        }
+      ]
+    }
+  ]
+}
